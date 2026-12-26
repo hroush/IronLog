@@ -302,3 +302,32 @@ trainerTest("a published lift can't be deleted or dropped by reset or CSV", asyn
   ok(w.liftById("sled-push"), "reset");
   ok(w.planImport("name\nPlank\n").lifts.some(l => l.id === "sled-push"), "csv");
 });
+clientTest("a phone that dies part way through an update recovers on the next open", async () => {
+  await publish(list => { list.push(newLift("sled-push", "Sled Push")); });
+  const w = await open();
+  const lifts = JSON.parse(localStorage.getItem(P + "lifts")).filter(l => l.id !== "sled-push")
+    .concat(Object.assign(newLift("sled-push", "Sled Drag Backwards"), { active:1 }));
+  const start = { lifts, sessions:[{id:"xs", date:"2026-01-01", entries:[{liftId:"sled-push", name:"Sled Drag Backwards", sets:[{weight:1, reps:1}]}]}] };
+  const load = "state.lifts = loadLifts(); state.sessions = loadSessions(); state.workouts = loadWorkouts(); state.library = loadLibrary()";
+  const proto = w.Storage.prototype, real = { setItem:proto.setItem, removeItem:proto.removeItem };
+  for(let survive = 0; survive < 5; survive++){
+    localStorage.clear();
+    Object.keys(start).forEach(k => localStorage.setItem(P + k, JSON.stringify(start[k])));
+    w.eval(load);
+    let left = survive;
+    for(const name of Object.keys(real)) proto[name] = function(...a){ if(left <= 0) throw new Error("power off"); left--; return real[name].apply(this, a); };
+    try{ w.syncLibrary(); } finally { Object.assign(proto, real); }
+    w.eval(load); w.syncLibrary();
+    eq([sessionIds(w), w.liftById("sled-push-mine").name], [["sled-push-mine"], "Sled Drag Backwards"], "after " + survive + " writes");
+  }
+});
+trainerTest("nothing is sent while a conflict or a problem is open", async () => {
+  const w = await open();
+  let sent = 0;
+  w.shareFile = async () => { sent++; return "shared"; };
+  w.eval("state.library.conflicts = ['deadlift']");
+  await w.sendPublish();
+  w.eval("state.library.conflicts = []; liftById('push-up').name = 'Deadlift'");
+  await w.sendPublish();
+  eq(sent, 0);
+});
