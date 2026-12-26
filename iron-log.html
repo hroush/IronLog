@@ -1997,6 +1997,15 @@ function pickLift(id){
   const p = state.picker;
   const l = liftById(id);
   if(!p || !l) return;
+  // Another open copy may have finished or changed the workout since the picker opened.
+  if(p.mode.indexOf("session") === 0){
+    const row = state.draft && p.mode === "session-swap" ? state.draft.entries[p.index] : null;
+    if(!state.draft || (p.mode === "session-swap" && (!row || row.liftId !== p.refLiftId))){
+      go(state.draft ? "session" : "home");
+      showToast("That workout changed in another window");
+      return;
+    }
+  }
   if(!l.active){ showToast(l.name + " is excluded"); return; }
   if(p.mode === "session-add"){
     state.draft.entries.push({

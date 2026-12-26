@@ -424,6 +424,20 @@ test("excluding or deleting from the edit form clears it from results", async ()
   const id = state(w).workoutResult[0];
   w.openLiftForm({ id }); q(w, "#f_active").checked = false; w.saveLiftForm();
   eq([state(w).workoutResult.includes(id), state(w).workoutResult.length], [false, 5]);
+  w.go("home"); w.openLiftForm({ prefill:"Mine" }); q(w, "#prim_abs").checked = true; w.saveLiftForm();
+  w.go("generate"); state(w).workoutResult = ["mine"]; w.render();
+  w.openLiftForm({ id:"mine" }); w.deleteLiftForm();
+  ok(!state(w).workoutResult.includes("mine"), "deleted lift still listed");
+});
+test("a pick after the workout changed elsewhere is refused", async () => {
+  const w = await open();
+  freestyle(w, ["push-up", "plank"]);
+  w.startSwap(1); w.openLiftForm({ prefill:"Late" });
+  state(w).draft.entries.shift();                 // changed in another copy
+  q(w, "#prim_abs").checked = true; w.saveLiftForm();
+  eq(j(w, "state.draft.entries.map(e => e.liftId)"), ["plank"]);
+  w.startAddToSession(); state(w).draft = null; w.pickLift("plank");
+  eq(state(w).page, "home");
 });
 test("Save as Workout leaves out an excluded lift", async () => {
   const w = await open();
@@ -449,7 +463,7 @@ test("re-reading does not see a change in an edited past workout", async () => {
   freestyle(w, ["push-up"]);
   w.eval("state.draft.entries[0].sets[0] = {weight:'', reps:'8'}"); w.finishSession();
   w.editSession(state(w).sessions[0].id);
-  const box = q(w, ".set-grid input"); box.focus(); w.startSwap; w.openModal("push-up");
+  const box = q(w, ".set-grid input"); box.focus(); w.openModal("push-up");
   const before = q(w, ".modal-sheet");
   w.resync();
   ok(before.isConnected, "page was redrawn");
