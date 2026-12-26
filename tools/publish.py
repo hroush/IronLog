@@ -146,7 +146,7 @@ def lift_problems(lifts, previous):
         names.add(key)
     known = {p["id"] for p in previous}
     for l in lifts:
-        if isinstance(l, dict) and "retired" in l and l.get("id") not in known:
+        if isinstance(l, dict) and "retired" in l and isinstance(l.get("id"), str) and l["id"] not in known:
             out.append(f"{l.get('name')!r}: was never published, so it can't be sent as no longer offered")
     for p in previous:
         if p["id"] not in ids:
@@ -196,7 +196,8 @@ def describe(diff):
             what = ""
             if p is not None and key != "retired":
                 what = ", ".join(f for f in FIELDS[1:] if (sorted(p[f]) != sorted(l[f]) if f == "tags" else p[f] != l[f]))
-            lines.append(f"  {shown(l['name'])}" + (f"  [{what}]" if what else ""))
+            old = f"{shown(p['name'])}  ->  " if p is not None and p["name"] != l["name"] else ""
+            lines.append(f"  {old}{shown(l['name'])}" + (f"  [{what}]" if what else ""))
             if key != "retired":
                 lines.append(f"      {shown(l['description'])}")
     return "\n".join(lines)

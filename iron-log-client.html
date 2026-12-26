@@ -3297,6 +3297,25 @@ function mergeLifts(here, incoming, build){
   return unionById(out, incoming.map(l => isBuiltIn(l.id) ? Object.assign({}, l, { active: restoredActive(l, build) }) : l));
 }
 
+// Which id on this phone a renamed lift from a backup belongs under. The same
+// person's backup is recognised by its own workouts, even after a rename here.
+function idHereFor(lift, incoming){
+  const stem = id => id.replace(/-mine(-\d+)?$/, "");
+  const related = id => typeof id === "string" && /-mine(-\d+)?$/.test(id) && stem(id) === stem(lift.id)
+    && state.lifts.some(l => l.id === id);
+  for(const [here, theirs, rows] of [[state.sessions, incoming.sessions, "entries"], [state.workouts, incoming.workouts, "items"]]){
+    for(const t of theirs){
+      if(!t[rows].some(r => r.liftId === lift.id)) continue;
+      const mine = here.find(x => x.id === t.id);
+      const row = mine && mine[rows].find(r => related(r.liftId));
+      if(row) return row.liftId;
+    }
+  }
+  const named = state.lifts.find(l => related(l.id) && sameName(l.name, lift.name));
+  if(named) return named.id;
+  return state.lifts.some(l => l.id === lift.id) ? freeId(lift.id, incoming.lifts.concat(state.lifts)) : lift.id;
+}
+
 function applyRestore(mode){
   const rp = state.restorePrompt;
   if(!rp) return;
@@ -3318,10 +3337,9 @@ function applyRestore(mode){
     }
     asked = incoming.library.ask;
     // Two different renames of one lift can arrive under the same id.
-    if(mode === "merge") incoming.lifts.forEach(l => {
-      const here = state.lifts.find(x => x.id === l.id);
-      if(!here || !/-mine(-\d+)?$/.test(l.id) || sameName(here.name, l.name)) return;
-      const from = l.id, id = freeId(from, incoming.lifts.concat(state.lifts));
+    if(mode === "merge" || clientFile) incoming.lifts.filter(l => /-mine(-\d+)?$/.test(l.id)).forEach(l => {
+      const from = l.id, id = idHereFor(l, incoming);
+      if(id === from) return;
       moveRefs(incoming, from, id);
       l.id = id;
       const move = key => key.startsWith(from + "|") ? id + key.slice(from.length) : key;
@@ -3358,7 +3376,7 @@ function applyRestore(mode){
     };
   } else {
     next = {
-      lifts: clientFile ? d.lifts : mergeLifts(state.lifts, d.lifts, rp.build), workouts: unionById(state.workouts, d.workouts),
+      lifts: !d.lifts.length ? state.lifts : clientFile ? d.lifts : mergeLifts(state.lifts, d.lifts, rp.build), workouts: unionById(state.workouts, d.workouts),
       sessions: unionById(state.sessions, d.sessions), presets: unionById(state.presets, d.presets),
       // A phone with nothing logged yet takes the backup's units.
       settings: Object.assign({}, state.settings, { name: state.settings.name || nameFrom,
@@ -3370,7 +3388,10 @@ function applyRestore(mode){
   // Where the backup had its own edit and the list has moved on, ask.
   const unsettled = clashes.filter(id => {
     const l = next.lifts.find(x => x.id === id), p = PUBLISHED.lifts.find(x => x.id === id);
-    return l && p && contentKey(l) !== contentKey(normalizeLift(copyLift(p)));
+    const was = state.lifts.find(x => x.id === id);
+    if(!l || !p || !was) return false;
+    const published = contentKey(normalizeLift(copyLift(p)));
+    return contentKey(was) === published && contentKey(l) !== published;
   });
   next.library = clientFile ? lib
     : mode === "replace"
@@ -3543,7 +3564,7 @@ function publishDiff(list){
   list.forEach(l => {
     const p = before.get(l.id);
     if(!p){ if(!l.retired) diff.added.push(l); return; }
-    if(l.retired && !p.retired){ diff.retired.push(l); return; }
+    if(l.retired && !p.retired){ diff.retired.push(l.name === p.name ? l : Object.assign({ was:p.name }, l)); return; }
     if(contentKey(l) !== contentKey(normalizeLift(copyLift(p))) || !l.retired !== !p.retired){
       if(l.name !== p.name) diff.renamed.push(Object.assign({ was:p.name }, l));
       else diff.changed.push(l);

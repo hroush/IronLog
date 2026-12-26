@@ -487,3 +487,58 @@ clientTest("a restore that fails leaves the library record alone", async () => {
   w.Storage.prototype.setItem = real;
   eq(localStorage.getItem(P + "library"), before);
 });
+
+// ---------- second review ----------
+// Two clients who each renamed Deadlift their own way.
+async function renamedBackup(name, sessionId){
+  const lifts = await stored();
+  lift(lifts, "deadlift").name = name;
+  const w = await open(() => {
+    localStorage.setItem(P + "lifts", JSON.stringify(lifts)); noLibrary();
+    localStorage.setItem(P + "sessions", JSON.stringify([{id:sessionId, date:"2026-01-01", entries:[{liftId:"deadlift", name, sets:[{weight:1, reps:1}]}]}]));
+  });
+  const b = backupOf(w); b.build = "client";
+  return b;
+}
+const mine = w => j(w, "state.lifts.filter(l => l.id.startsWith('deadlift-mine')).map(l => l.name).sort()");
+const logged = w => j(w, "state.sessions.map(s => s.id + ':' + liftById(s.entries[0].liftId).name).sort()");
+test("restoring two people's backups repeatedly makes no extra copies", async () => {
+  const a = await renamedBackup("Sumo Pull", "sa"), b = await renamedBackup("Snatch Grip", "sb");
+  const w = await open();
+  for(const x of [a, b, b, a, b]) restore(w, x, "merge");
+  eq(mine(w), ["Snatch Grip", "Sumo Pull"]);
+  eq(logged(w), ["sa:Sumo Pull", "sb:Snatch Grip"]);
+});
+trainerTest("replacing with another client's backup keeps the lift names straight", async () => {
+  const a = await renamedBackup("Sumo Pull", "sa"), b = await renamedBackup("Snatch Grip", "sb");
+  const w = await open();
+  restore(w, a, "merge");
+  restore(w, b, "replace");
+  eq(logged(w), ["sb:Snatch Grip"]);
+});
+clientTest("renaming your own copy, then merging an older backup, makes no duplicate", async () => {
+  const old = await renamedBackup("Sumo Pull", "sa");
+  old.build = BUILD;
+  const w = await open();
+  restore(w, old, "merge");
+  w.eval("liftById('deadlift-mine').name = 'Hex Bar Pull'; saveLifts(state.lifts)");
+  restore(w, old, "merge");
+  eq(mine(w), ["Hex Bar Pull"]);
+});
+trainerTest("a backup with no lifts leaves the list alone", async () => {
+  const w = await open();
+  w.eval("liftById('plank').description = 'mine'; saveLifts(state.lifts)");
+  const b = backupOf(w); b.build = "client"; b.lifts = [];
+  restore(w, b, "merge");
+  eq(w.liftById("plank").description, "mine");
+});
+trainerTest("merging an older backup doesn't reopen a settled question", async () => {
+  let w = await open();
+  w.eval("liftById('plank').description = 'mine'; saveLifts(state.lifts)");
+  await publish(list => { lift(list, "plank").description = "theirs"; });
+  w = await reload();
+  const old = backupOf(w);
+  w.keepMine("plank");
+  restore(w, old, "merge");
+  eq(state(w).library.conflicts, []);
+});
