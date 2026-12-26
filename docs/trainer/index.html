@@ -704,14 +704,21 @@ function normalizeEntry(e, set){
   };
 }
 function isEntry(e){ return e && typeof e.liftId === "string"; }
+// A set's row on screen. It is stored only where a skipped row (a warm-up, say)
+// would otherwise make a later set look like it sat higher up.
+function rowOf(s, i){ return typeof s.row === "number" ? s.row : i; }
+function keepRow(set, from){
+  if(Number.isInteger(from.row) && from.row >= 0 && from.row < 100) set.row = from.row;
+  return set;
+}
 function normalizeSession(s){
   if(!s || typeof s !== "object") return null;
   s.id = cleanId(s.id) || uid();
   if(typeof s.date !== "string") s.date = todayStr();
-  s.entries = (Array.isArray(s.entries) ? s.entries : []).filter(isEntry).map(e => normalizeEntry(e, x => ({
+  s.entries = (Array.isArray(s.entries) ? s.entries : []).filter(isEntry).map(e => normalizeEntry(e, x => keepRow({
     weight: typeof x.weight === "number" ? x.weight : null,
     reps: typeof x.reps === "number" ? x.reps : null
-  })));
+  }, x)));
   s.unit = s.unit === "kg" ? "kg" : "lb";
   s.workoutId = cleanId(s.workoutId) || null;
   s.workoutName = typeof s.workoutName === "string" && s.workoutName ? s.workoutName : "Workout";
@@ -759,7 +766,7 @@ function loadDraft(){
     const out = normalizeEntry(e, x => {
       const set = { weight: x.weight != null ? String(x.weight) : "", reps: x.reps != null ? String(x.reps) : "" };
       if(set.weight === "" && typeof x.sug === "string" && /^[0-9]+(\.[0-9]+)?$/.test(x.sug)) set.sug = x.sug;
-      return set;
+      return keepRow(set, x);
     });
     if(!out.sets.length) out.sets = [{weight:"", reps:""}];
     return out;
@@ -2439,7 +2446,11 @@ function suggestWeight(liftId, draft){
   if(!past.length) return null;
   const unit = draft.unit === "kg" ? "kg" : "lb", step = fill[unit];
   const last = past[0];
-  const at = p => Math.min(fill.first, p.sets.length) - 1;   // the first set that counts
+  // The first set that counts: the one logged on that row or, failing that, below it.
+  const at = p => {
+    const i = p.sets.findIndex((s, n) => rowOf(s, n) >= fill.first - 1);
+    return i < 0 ? p.sets.length - 1 : i;
+  };
   const conv = (w, from) => from === unit ? w : from === "kg" ? w * LB_PER_KG : w / LB_PER_KG;
   const head = last.sets[at(last)];
   if(!(head.weight > 0)) return null;
@@ -2493,7 +2504,7 @@ function suggestWeight(liftId, draft){
 function initialSets(liftId, draft){
   const last = lastPerformance(liftId, draft.date, draft.editingSessionId);
   const sg = suggestWeight(liftId, draft);
-  let n = last ? Math.max(1, last.sets.length) : 3;
+  let n = last ? Math.max(1, ...last.sets.map((s, i) => rowOf(s, i) + 1)) : 3;
   if(sg) n = Math.max(n, state.settings.fill.first);
   const sets = Array.from({length:n}, () => ({weight:"", reps:""}));
   if(sg) sets[state.settings.fill.first - 1].sug = sg.value;
@@ -2552,7 +2563,7 @@ function editSession(id){
     entries: s.entries.map(e => ({
       slot: e.slot, plannedLiftId: e.plannedLiftId, plannedName: e.plannedName,
       liftId: e.liftId, name: e.name,
-      sets: e.sets.map(x => ({ weight: x.weight == null ? "" : String(x.weight), reps: x.reps == null ? "" : String(x.reps) }))
+      sets: e.sets.map(x => keepRow({ weight: x.weight == null ? "" : String(x.weight), reps: x.reps == null ? "" : String(x.reps) }, x))
     }))
   };
   persistDraft();
@@ -2595,7 +2606,12 @@ function removeSet(ei, si){
   const e = state.draft.entries[ei];
   if(e.sets[si] && hasData(e.sets[si]) && !confirm("Delete this set?")) return;
   if(e.sets.length <= 1) e.sets[0] = {weight:"", reps:""};
-  else e.sets.splice(si, 1);
+  else {
+    // Taking a warm-up row away is skipping it: the rows below keep their place.
+    if(rowOf(e.sets[si], si) < state.settings.fill.first - 1)
+      e.sets.forEach((s, i) => { if(i > si) s.row = rowOf(s, i); });
+    e.sets.splice(si, 1);
+  }
   persistDraft(); render();
 }
 function removeEntry(ei){
@@ -2644,7 +2660,11 @@ function finishSession(){
   const entries = d.entries.map(e => ({
     slot: e.slot, plannedLiftId: e.plannedLiftId, plannedName: e.plannedName,
     liftId: e.liftId, name: e.name,
-    sets: e.sets.filter(hasData).map(asLogged).map(s => ({ weight: parseNum(s.weight), reps: parseNum(s.reps) }))
+    sets: e.sets.map((s, i) => ({ s, row: rowOf(s, i) })).filter(x => hasData(x.s)).map((x, n) => {
+      const s = asLogged(x.s), out = { weight: parseNum(s.weight), reps: parseNum(s.reps) };
+      if(x.row !== n) out.row = x.row;
+      return out;
+    })
   })).filter(e => e.sets.length);
   if(!entries.length){ showToast("Log at least one set first"); return; }
   const half = halfFilled(d), asks = [];

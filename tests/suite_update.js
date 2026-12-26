@@ -393,3 +393,51 @@ clientTest("combining warns before notes would be cut off", async () => {
   w.eval("liftById('deadlift').myNotes = 'short'"); w.sameExercise(own.id, "deadlift");
   ok(!w.asked.at(-1).includes("cut off"), "no warning when it fits");
 });
+
+test("a skipped warm-up row is remembered", async () => {
+  let w = await open();
+  setFill(w, { first:2 });
+  history(w, "deadlift", "2026-01-01", "45x10 100x10 90x5");
+  w.eval("persist(K_SESSIONS, state.sessions)");
+  const reps = () => qa(w, ".set-grid input[inputmode=numeric]");
+  const load = () => qa(w, ".set-grid input[inputmode=decimal]");
+  // Leave the warm-up row empty.
+  freestyle(w, ["deadlift"]);
+  eq(weights(w), ["", "110", ""]);
+  type(w, reps()[1], "10"); type(w, load()[2], "90"); type(w, reps()[2], "5");
+  w.finishSession();
+  eq(state(w).sessions.at(-1).entries[0].sets, [{weight:110, reps:10, row:1}, {weight:90, reps:5, row:2}]);
+  w = await reload();
+  freestyle(w, ["deadlift"]);
+  eq(weights(w), ["", "120", ""], "judged on the set in row 2");
+  // Editing that workout keeps the rows; a backup carries them.
+  state(w).draft = null;
+  const id = state(w).sessions.at(-1).id;
+  w.editSession(id); w.finishSession();
+  eq(state(w).sessions.at(-1).entries[0].sets.map(x => x.row), [1, 2]);
+  const b = j(w, "buildBackup()");
+  w = await open(); w.handleBackupText(JSON.stringify(b)); w.applyRestore("replace");
+  eq(state(w).sessions.at(-1).entries[0].sets.map(x => x.row), [1, 2], "restored");
+});
+test("removing the warm-up row counts as skipping it", async () => {
+  let w = await open();
+  setFill(w, { first:2 });
+  history(w, "deadlift", "2026-01-01", "45x10 100x10");
+  w.eval("persist(K_SESSIONS, state.sessions)");
+  freestyle(w, ["deadlift"]);
+  w.removeSet(0, 0);
+  w = await reload(); w.resumeSession();
+  type(w, qa(w, ".set-grid input[inputmode=numeric]")[0], "10"); w.finishSession();
+  eq(state(w).sessions.at(-1).entries[0].sets, [{weight:110, reps:10, row:1}]);
+});
+test("ordinary sets are stored without a row, and a junk row is dropped", async () => {
+  let w = await open();
+  history(w, "deadlift", "2026-01-01", "50x10");
+  state(w).sessions[0].entries[0].sets[0].row = "<b>";
+  w.eval("persist(K_SESSIONS, state.sessions)");
+  w = await reload();
+  eq(state(w).sessions[0].entries[0].sets, [{weight:50, reps:10}]);
+  freestyle(w, ["deadlift"]);
+  type(w, qa(w, ".set-grid input[inputmode=numeric]")[0], "10"); w.finishSession();
+  eq(state(w).sessions.at(-1).entries[0].sets, [{weight:60, reps:10}]);
+});
