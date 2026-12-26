@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Iron Log</title>
+<style>body{background:#1C1B1A;color:#F2EFE9;font-family:sans-serif;text-align:center;padding:60px 20px;line-height:1.6}
+h1{color:#C9A24B;text-transform:uppercase}a{color:#C9A24B}</style>
+</head>
+<body>
+<h1 id="title">Page not found</h1>
+<p id="msg">There's nothing at this address.</p>
+<p><a id="home" href="/">Open Iron Log</a></p>
+<script>
+// GitHub Pages serves this for any missing address, at any depth, so links are
+// worked out from the address itself. The first folder is the project name.
+var parts = location.pathname.split("/").filter(Boolean);
+var app = "/" + (parts[0] ? parts[0] + "/" : "") + "client/";
+document.getElementById("home").href = app;
+if(parts.slice(1).some(function(p){ return p.toLowerCase() === "admin"; })){
+  document.getElementById("title").textContent = "Nice try.";
+  document.getElementById("msg").textContent = "There is no admin here. The only thing to administer is your own squat depth. Off you go.";
+  document.getElementById("home").textContent = "Go lift something";
+  setTimeout(function(){ location.replace(app); }, 5000);
+}
+</script>
+</body>
+</html>

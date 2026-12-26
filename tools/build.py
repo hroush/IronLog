@@ -42,6 +42,9 @@ def build(out_root=ROOT):
         (out / "manifest.webmanifest").write_bytes(manifest(name))
         for icon in ICONS:
             shutil.copyfile(ROOT / "assets" / "icons" / icon, out / "icons" / icon)
+    # The bare address goes to the client app; missing addresses (/admin) get 404.html.
+    shutil.copyfile(ROOT / "tools" / "root.html", out_root / "docs" / "index.html")
+    shutil.copyfile(ROOT / "tools" / "404.html", out_root / "docs" / "404.html")
     (out_root / "docs" / ".nojekyll").write_bytes(b"")
 
 
