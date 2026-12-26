@@ -1,8 +1,8 @@
 """Puts the trainer's exercise list into the app and sends it to clients.
 
-    python tools/publish.py FILE            show the changes, ask, then publish
-    python tools/publish.py FILE --check    only show what would change
-    python tools/publish.py FILE --yes      publish without asking (changes already approved)
+    py tools/publish.py FILE            show the changes, ask, then publish
+    py tools/publish.py FILE --check    only show what would change
+    py tools/publish.py FILE --yes      publish without asking (changes already approved)
 
 FILE is what "Publish to Clients" in the trainer app produces.
 Add --allow-large when a big part of the list really is meant to change.
@@ -144,6 +144,10 @@ def lift_problems(lifts, previous):
         if key in names:
             bad("two offered lifts have this name")
         names.add(key)
+    known = {p["id"] for p in previous}
+    for l in lifts:
+        if isinstance(l, dict) and "retired" in l and l.get("id") not in known:
+            out.append(f"{l.get('name')!r}: was never published, so it can't be sent as no longer offered")
     for p in previous:
         if p["id"] not in ids:
             out.append(f"{p['name']!r}: was published before and is missing from this file")
@@ -313,12 +317,12 @@ def publish(path, root=ROOT, check_only=False, yes=False, allow_large=False,
 
     data = read_file(path)
     lifts = data["lifts"]
-    problems = lift_problems(lifts, previous)
-    if problems:
-        raise Refused("The file can't be published:\n  " + "\n  ".join(shown(p) for p in problems[:30]))
     if data["baseRev"] != rev:
         raise Refused(f"This file was made from list version {data['baseRev']}, but the current one is {rev}.\n"
                       f"Open the trainer app with signal until it shows version {rev}, then send the file again.")
+    problems = lift_problems(lifts, previous)
+    if problems:
+        raise Refused("The file can't be published:\n  " + "\n  ".join(shown(p) for p in problems[:30]))
     diff = differences(previous, lifts)
     if not any(diff.values()):
         print("Nothing to publish: the file matches the current list.")

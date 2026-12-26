@@ -535,7 +535,7 @@ function normalizeLibrary(v){
   const num = x => typeof x === "number" && x > 0 ? x : 0;
   const map = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
   const list = x => Array.isArray(x) ? x.filter(i => typeof i === "string") : [];
-  return { seedRev:num(o.seedRev), rev:num(o.rev), notSame:list(o.notSame), conflicts:list(o.conflicts),
+  return { seedRev:num(o.seedRev), rev:num(o.rev), notSame:list(o.notSame), conflicts:list(o.conflicts), ask:list(o.ask),
     base:map(o.base), exported:map(o.exported),
     notice: o.notice && typeof o.notice === "object" ? o.notice : null };
 }
@@ -817,6 +817,7 @@ function moveRefs(data, from, to){
   };
   data.sessions.forEach(s => s.entries.forEach(swap));
   data.workouts.forEach(w => w.items.forEach(swap));
+  if(data.history) data.history.forEach(h => { h.ids = h.ids.map(i => i === from ? to : i); });
   if(data.draft) data.draft.entries.concat(data.draft.skipped || []).forEach(swap);
 }
 function copyLift(l){ return JSON.parse(JSON.stringify(l)); }
@@ -842,7 +843,11 @@ function applyPublishedClient(data, fromTrainer){
     if(!theirs){ l.t = 1; return; }
     const id = freeId(l.id + "-mine", data.lifts);
     moveRefs(data, l.id, id);
-    if(first !== undefined) mine.push({ id:l.id, active:l.active });
+    if(first !== undefined){
+      mine.push({ id:l.id, active:l.active });
+      // A renamed one may look nothing like the original, so remember to ask.
+      if(data.library) data.library.ask = data.library.ask.concat(id + "|" + l.id);
+    }
     l.id = id;
   });
   mine.forEach(m => {
@@ -933,7 +938,7 @@ function syncLibrary(){
   // A newer copy of the app has already run here; an older open tab must not undo it.
   if(lib.rev > PUBLISHED.rev || lockedKeys.size) return;
   const data = JSON.parse(JSON.stringify({ lifts:state.lifts, sessions:state.sessions, workouts:state.workouts,
-    draft:state.draft, library:lib }));
+    draft:state.draft, history:state.history, library:lib }));
   let report = null;
   if(CLIENT_MODE) report = applyPublishedClient(data, false);
   else applyPublishedTrainer(data);
@@ -943,7 +948,7 @@ function syncLibrary(){
   data.library.rev = PUBLISHED.rev;
   data.library.seedRev = SEED_REV;
   // Only what changed is written; lifts go last so a cut-off run simply repeats.
-  const pairs = [[K_SESSIONS,"sessions"], [K_WORKOUTS,"workouts"], [K_DRAFT,"draft"], [K_LIFTS,"lifts"], [K_LIBRARY,"library"]]
+  const pairs = [[K_SESSIONS,"sessions"], [K_WORKOUTS,"workouts"], [K_DRAFT,"draft"], [K_HISTORY,"history"], [K_LIFTS,"lifts"], [K_LIBRARY,"library"]]
     .filter(([key, name]) => JSON.stringify(data[name]) !== JSON.stringify(state[name]))
     .map(([key, name]) => [key, data[name]]);
   libraryFailed = !writeAll(pairs);
@@ -1744,7 +1749,7 @@ function renderEdit(){
   const editing = state.editingId ? liftById(state.editingId) : null;
   if(CLIENT_MODE && editing && editing.t) return renderLiftView(editing);
   const isNew = !editing;
-  const offered = editing ? editing.offered : 1;
+  const offered = editing ? offeredOf(editing) : 1;
   const primary = editing ? MUSCLES.filter(m => editing[m] === 1) : [];
   const secondary = editing ? MUSCLES.filter(m => editing[m] === 2) : [];
   const name = editing ? editing.name : (state.prefillName || "");
@@ -2038,8 +2043,10 @@ function saveLiftForm(){
 
   if(!CLIENT_MODE){
     const box = document.getElementById("f_offered");
-    lift.offered = box ? (box.checked ? 1 : 0) : (current && current.offered === 0 ? 0 : 1);
+    lift.offered = box ? (box.checked ? 1 : 0) : (current ? offeredOf(current) : 1);
   }
+  // Only what was suggested on screen counts as seen.
+  const shownIds = current ? [] : dupMatches(name).filter(l => l.t && similarName(l.name, name)).map(l => l.id);
   const next = state.lifts.slice();
   const idx = next.findIndex(l=>l.id===lift.id);
   if(idx>=0) next[idx] = lift; else next.push(lift);
@@ -2047,7 +2054,7 @@ function saveLiftForm(){
   state.lifts = next;
   // Saving past the suggestions is the client saying "mine is different".
   if(CLIENT_MODE && !current){
-    markDifferent(state.lifts.filter(l => l.t && !l.retired && similarName(l.name, lift.name)).map(l => lift.id + "|" + l.id));
+    markDifferent(shownIds.map(id => lift.id + "|" + id));
   }
   if(!lift.active) dropFromGenerated(lift.id);
   showToast(idx>=0 ? "Lift updated" : "Lift added");
@@ -2141,10 +2148,11 @@ function candidatePairs(){
   if(!CLIENT_MODE) return [];
   const no = new Set(state.library.notSame);
   const theirs = state.lifts.filter(l => l.t && !l.retired);
+  const asked = new Set(state.library.ask);
   const out = [];
   state.lifts.filter(l => !l.t).forEach(own => {
-    theirs.filter(t => similarName(own.name, t.name) && !no.has(own.id + "|" + t.id))
-      .sort((a,b) => sameName(own.name, b.name) - sameName(own.name, a.name))
+    theirs.filter(t => (asked.has(own.id + "|" + t.id) || similarName(own.name, t.name)) && !no.has(own.id + "|" + t.id))
+      .sort((a,b) => asked.has(own.id + "|" + b.id) - asked.has(own.id + "|" + a.id) || sameName(own.name, b.name) - sameName(own.name, a.name))
       .slice(0, 3)
       .forEach(t => out.push({ own, t }));
   });
@@ -2166,12 +2174,12 @@ function sameExercise(ownId, theirId){
   const own = liftById(ownId), theirs = liftById(theirId);
   if(!own || !theirs) return;
   if(!confirm("Combine \"" + own.name + "\" into \"" + theirs.name + "\"? This can't be undone.")) return;
-  const data = JSON.parse(JSON.stringify({ sessions:state.sessions, workouts:state.workouts, draft:state.draft, lifts:state.lifts }));
+  const data = JSON.parse(JSON.stringify({ sessions:state.sessions, workouts:state.workouts, draft:state.draft, history:state.history, lifts:state.lifts }));
   moveRefs(data, ownId, theirId);
   data.lifts = data.lifts.filter(l => l.id !== ownId);
   const target = data.lifts.find(l => l.id === theirId);
   target.active = own.active && theirs.active ? 1 : 0;
-  const pairs = [[K_SESSIONS,"sessions"], [K_WORKOUTS,"workouts"], [K_DRAFT,"draft"], [K_LIFTS,"lifts"]]
+  const pairs = [[K_SESSIONS,"sessions"], [K_WORKOUTS,"workouts"], [K_DRAFT,"draft"], [K_HISTORY,"history"], [K_LIFTS,"lifts"]]
     .filter(([key, name]) => JSON.stringify(data[name]) !== JSON.stringify(state[name]))
     .map(([key, name]) => [key, data[name]]);
   if(!writeAll(pairs)){ showToast("Couldn't save - nothing was changed"); return; }
@@ -3293,13 +3301,44 @@ function applyRestore(mode){
   const rp = state.restorePrompt;
   if(!rp) return;
   let d = rp.data;
+  // A client's backup on the trainer's phone never changes the master list.
+  const clientFile = !CLIENT_MODE && rp.build === "client";
+  let asked = d.library.ask, notSame = d.library.notSame, clashes = [];
   if(d.lifts.length){
     // Bring the file's lifts up to date the same way this phone's were.
-    const incoming = JSON.parse(JSON.stringify({ lifts:d.lifts, sessions:d.sessions, workouts:d.workouts, draft:null }));
-    if(CLIENT_MODE) applyPublishedClient(incoming, rp.build === "full");
-    else {
-      const was = new Set(PUBLISHED.lifts.map(p => p.id));
+    const incoming = JSON.parse(JSON.stringify({ lifts:d.lifts, sessions:d.sessions, workouts:d.workouts, draft:null, library:d.library }));
+    if(CLIENT_MODE || clientFile) applyPublishedClient(incoming, CLIENT_MODE && rp.build === "full");
+    else if(mode === "merge"){
+      // The trainer's own older backup: catch it up before comparing.
+      applyPublishedTrainer(incoming);
+      clashes = incoming.library.conflicts;
+    } else {
+      const was = publishedIds();
       incoming.lifts.forEach(l => { delete l.t; delete l.retired; if(l.offered !== 0 && l.offered !== 1) l.offered = was.has(l.id) ? 1 : 0; });
+    }
+    asked = incoming.library.ask;
+    // Two different renames of one lift can arrive under the same id.
+    if(mode === "merge") incoming.lifts.forEach(l => {
+      const here = state.lifts.find(x => x.id === l.id);
+      if(!here || !/-mine(-\d+)?$/.test(l.id) || sameName(here.name, l.name)) return;
+      const from = l.id, id = freeId(from, incoming.lifts.concat(state.lifts));
+      moveRefs(incoming, from, id);
+      l.id = id;
+      const move = key => key.startsWith(from + "|") ? id + key.slice(from.length) : key;
+      asked = asked.map(move); notSame = notSame.map(move);
+    });
+    if(clientFile){
+      // Keep this phone's copy of everything it has or has published.
+      const known = publishedIds();
+      const extra = incoming.lifts.filter(l => !known.has(l.id) && !state.lifts.some(x => x.id === l.id));
+      extra.forEach(l => { delete l.t; delete l.retired; l.offered = 0; });
+      // Include/exclude isn't part of the master, so it carries over as before.
+      const theirs = new Map(incoming.lifts.map(l => [l.id, l]));
+      incoming.lifts = state.lifts.map(l => {
+        const t = theirs.get(l.id), seed = SEED_LIFTS.find(x => x.id === l.id);
+        if(!t || !seed || (mode === "merge" && l.active !== seed.active)) return l;
+        return Object.assign({}, l, { active: restoredActive(t, rp.build) });
+      }).concat(extra);
     }
     d = Object.assign({}, d, { lifts:incoming.lifts, sessions:incoming.sessions, workouts:incoming.workouts });
   }
@@ -3308,7 +3347,7 @@ function applyRestore(mode){
   if(mode === "replace"){
     next = {
       lifts: backfillSeed(d.lifts.length
-        ? d.lifts.map(l => isBuiltIn(l.id) ? Object.assign({}, l, { active: restoredActive(l, rp.build) }) : l)
+        ? d.lifts.map(l => !clientFile && isBuiltIn(l.id) ? Object.assign({}, l, { active: restoredActive(l, rp.build) }) : l)
         : state.lifts).lifts,
       workouts: d.workouts, sessions: d.sessions, presets: d.presets,
       settings: Object.assign({}, state.settings, {
@@ -3319,7 +3358,7 @@ function applyRestore(mode){
     };
   } else {
     next = {
-      lifts: mergeLifts(state.lifts, d.lifts, rp.build), workouts: unionById(state.workouts, d.workouts),
+      lifts: clientFile ? d.lifts : mergeLifts(state.lifts, d.lifts, rp.build), workouts: unionById(state.workouts, d.workouts),
       sessions: unionById(state.sessions, d.sessions), presets: unionById(state.presets, d.presets),
       // A phone with nothing logged yet takes the backup's units.
       settings: Object.assign({}, state.settings, { name: state.settings.name || nameFrom,
@@ -3327,10 +3366,17 @@ function applyRestore(mode){
     };
   }
   const lib = state.library;
-  next.library = mode === "replace"
-    ? Object.assign({}, d.library, { seedRev: SEED_REV, rev: PUBLISHED.rev, notice:null })
-    : Object.assign({}, lib, { notSame: Array.from(new Set(lib.notSame.concat(d.library.notSame))),
-        exported: Object.assign({}, d.library.exported, lib.exported) });
+  const union = (a, b) => Array.from(new Set(a.concat(b)));
+  // Where the backup had its own edit and the list has moved on, ask.
+  const unsettled = clashes.filter(id => {
+    const l = next.lifts.find(x => x.id === id), p = PUBLISHED.lifts.find(x => x.id === id);
+    return l && p && contentKey(l) !== contentKey(normalizeLift(copyLift(p)));
+  });
+  next.library = clientFile ? lib
+    : mode === "replace"
+    ? Object.assign({}, d.library, { seedRev: SEED_REV, rev: PUBLISHED.rev, notice:null, ask:asked, notSame })
+    : Object.assign({}, lib, { notSame: union(lib.notSame, notSame), ask: union(lib.ask, asked),
+        conflicts: union(lib.conflicts, unsettled), exported: Object.assign({}, d.library.exported, lib.exported) });
   if(!commitAll(next)) return;
   syncLibrary();
   state.restorePrompt = null;
@@ -3458,14 +3504,16 @@ const PUBLISH_FIELDS = ["id","name","description","tags","movement_type","single
 function publishedIds(){ return new Set(PUBLISHED.lifts.map(p => p.id)); }
 // What would be sent: everything offered, plus anything published before (as
 // retired). A lift that was never offered doesn't leave the phone.
+// Unset means the first update on this phone couldn't be saved.
+function offeredOf(l){ return l.offered === 0 || l.offered === 1 ? l.offered : (publishedIds().has(l.id) ? 1 : 0); }
 function publishList(){
   const was = publishedIds();
-  const list = state.lifts.filter(l => l.offered || was.has(l.id) || state.library.exported[l.id]).map(l => {
+  const list = state.lifts.filter(l => offeredOf(l) || was.has(l.id)).map(l => {
     const out = {};
     PUBLISH_FIELDS.forEach(f => { out[f] = l[f]; });
     out.tags = l.tags.slice();
     out.movement_type = /^iso/i.test(l.movement_type.trim()) ? "isolated" : "compound";
-    if(!l.offered) out.retired = 1;
+    if(!offeredOf(l)) out.retired = 1;
     return out;
   });
   const have = new Set(list.map(l => l.id));
@@ -3491,12 +3539,15 @@ function publishProblems(list){
 }
 function publishDiff(list){
   const before = new Map(PUBLISHED.lifts.map(p => [p.id, p]));
-  const diff = { added:[], changed:[], retired:[] };
+  const diff = { added:[], renamed:[], changed:[], retired:[] };
   list.forEach(l => {
     const p = before.get(l.id);
     if(!p){ if(!l.retired) diff.added.push(l); return; }
     if(l.retired && !p.retired){ diff.retired.push(l); return; }
-    if(contentKey(l) !== contentKey(normalizeLift(copyLift(p))) || !l.retired !== !p.retired) diff.changed.push(l);
+    if(contentKey(l) !== contentKey(normalizeLift(copyLift(p))) || !l.retired !== !p.retired){
+      if(l.name !== p.name) diff.renamed.push(Object.assign({ was:p.name }, l));
+      else diff.changed.push(l);
+    }
   });
   return diff;
 }
@@ -3542,10 +3593,10 @@ function renderPublish(){
   const list = publishList();
   const problems = publishProblems(list), diff = publishDiff(list);
   const conflicts = state.library.conflicts.map(id => liftById(id)).filter(Boolean);
-  const priv = state.lifts.filter(l => !l.offered && !publishedIds().has(l.id) && !state.library.exported[l.id]);
-  const section = (label, lifts) => lifts.length ? `<label>${label} (${lifts.length})</label>` + lifts.slice(0, 40).map(l => `
-    <div class="session-lift"><div class="entry-name" style="font-size:15px;">${esc(l.name)}</div>
-      <p class="small-note">${esc(l.description)}</p></div>`).join("") + (lifts.length > 40 ? `<p class="small-note">and ${lifts.length - 40} more</p>` : "") : "";
+  const priv = state.lifts.filter(l => !l.offered && !publishedIds().has(l.id));
+  const section = (label, lifts) => lifts.length ? `<label>${label} (${lifts.length})</label>` + lifts.map(l => `
+    <div class="session-lift"><div class="entry-name" style="font-size:15px;">${l.was ? esc(l.was) + " &rarr; " : ""}${esc(l.name)}</div>
+      <p class="small-note">${esc(l.description)}</p></div>`).join("") : "";
   const clash = conflicts.map(l => {
     const p = PUBLISHED.lifts.find(x => x.id === l.id);
     return `<div class="station-card">
@@ -3555,19 +3606,22 @@ function renderPublish(){
       <button class="secondary" onclick="usePublished('${l.id}')">Use published</button>
     </div>`;
   }).join("");
-  const nothing = !diff.added.length && !diff.changed.length && !diff.retired.length;
+  const nothing = !diff.added.length && !diff.renamed.length && !diff.changed.length && !diff.retired.length;
+  const gone = new Set(list.filter(l => l.retired).map(l => l.id));
+  const starters = STARTER_WORKOUTS.filter(s => s.items.some(id => gone.has(id)));
   return `
   ${topbar("Publish to Clients", "home")}
   <main>
     <p class="small-note" style="margin:0 0 12px;">Clients have version ${PUBLISHED.rev}. Published text is public and can't be fully removed (old versions are kept), so leave out client names and health details.</p>
     ${clash}
     ${problems.length ? `<div class="tip-card"><b>Fix these first</b><p>${problems.slice(0, 15).map(esc).join("<br>")}</p></div>` : ""}
-    ${section("New", diff.added)}${section("Changed", diff.changed)}${section("No longer offered", diff.retired)}
+    ${section("Renamed", diff.renamed)}${section("New", diff.added)}${section("Changed", diff.changed)}${section("No longer offered", diff.retired)}
     ${nothing ? `<p class="empty-note">No changes to publish.</p>` : ""}
+    ${starters.length ? `<div class="tip-card"><b>Starter workouts use an exercise you no longer offer</b><p>${esc(starters.map(s => s.name).join(", "))}. Clients get those without it, or with a substitute.</p></div>` : ""}
     ${priv.length ? `<p class="small-note">Not offered, stays on your phone: ${esc(priv.map(l => l.name).join(", "))}</p>` : ""}
     ${conflicts.length ? `<p class="small-note">To send, first choose Keep mine or Use published above.</p>` : ""}
     ${nothing || problems.length || conflicts.length ? "" : `<button class="primary" onclick="sendPublish()">Send list</button>
-      <p class="small-note">Get the file onto your computer (email, AirDrop or Drive). Then ask Claude to publish it, or run: python tools/publish.py &lt;file&gt;</p>`}
+      <p class="small-note">Get the file onto your computer (email, AirDrop or Drive). Then ask Claude to publish it, or run: py tools/publish.py &lt;file&gt;</p>`}
   </main>`;
 }
 

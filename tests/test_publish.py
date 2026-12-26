@@ -182,6 +182,14 @@ class Publishing(unittest.TestCase):
         self.send(baseRev=0)
         self.refused("until it shows version 1")
 
+    def test_never_published_retired_lift_is_refused(self):
+        self.send(self.lifts + [self.new_lift(retired=1)])
+        self.refused("never published")
+
+    def test_stale_file_gets_the_version_message(self):
+        self.send(self.lifts[1:], baseRev=0)
+        self.refused("until it shows version 1")
+
     def test_large_change_needs_flag(self):
         lifts = copy.deepcopy(self.lifts)
         for l in lifts[:21]:
@@ -246,6 +254,13 @@ class Publishing(unittest.TestCase):
         self.assertEqual(self.run_it(), 0)
         self.assertEqual(self.published("origin/main")["rev"], 2)
         self.assertEqual(self.live_seen, [2])
+
+
+class RealList(unittest.TestCase):
+    def test_the_list_in_the_app_is_publishable(self):
+        lifts = publish.read_block((ROOT / "iron-log.html").read_bytes())[2]["lifts"]
+        self.assertGreater(len(lifts), 100)
+        self.assertEqual(publish.lift_problems(lifts, lifts), [])
 
 
 class NameMatching(unittest.TestCase):

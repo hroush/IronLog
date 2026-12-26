@@ -74,6 +74,7 @@ clientTest("data from the live version upgrades, keeping a renamed built-in as t
     localStorage.setItem(P + "lifts", JSON.stringify(lifts));
     localStorage.setItem(P + "sessions", JSON.stringify([{id:"xs", date:"2026-01-01", entries:[
       {liftId:"deadlift", name:"My Trap Bar Pull", sets:[{weight:1, reps:1}]}, {liftId:"plank", name:"Plank", sets:[{weight:1, reps:1}]}]}]));
+    noLibrary();
   });
   eq(sessionIds(w), ["deadlift-mine", "plank"]);
   eq([w.liftById("deadlift-mine").name, !!w.liftById("deadlift-mine").t, w.liftById("deadlift").name], ["My Trap Bar Pull", false, "Deadlift"]);
@@ -330,4 +331,159 @@ trainerTest("nothing is sent while a conflict or a problem is open", async () =>
   w.eval("state.library.conflicts = []; liftById('push-up').name = 'Deadlift'");
   await w.sendPublish();
   eq(sent, 0);
+});
+
+// ---------- after review ----------
+const noLibrary = () => localStorage.setItem(P + "library", JSON.stringify({ seedRev:1 }));
+const stored = async () => (await LIST()).lifts.map(l => Object.assign({ active:1 }, l));
+const buttons = w => qa(w, "button").map(b => b.textContent.trim());
+
+trainerTest("a lift un-offered before it was ever published never leaves the phone", async () => {
+  const w = await open();
+  let sent = "";
+  w.shareFile = async (name, content) => { sent = content; return "shared"; };
+  w.openLiftForm({ prefill:"Jane knee rehab" }); q(w, "#prim_abs").checked = true; w.saveLiftForm();
+  await w.sendPublish();
+  ok(sent.includes("Jane knee rehab"));
+  w.openLiftForm({ id:state(w).lifts.find(l => l.name === "Jane knee rehab").id }); q(w, "#f_offered").checked = false; w.saveLiftForm();
+  await w.sendPublish();
+  ok(!sent.includes("Jane"), "still in the file");
+  w.openPublish();
+  ok(text(w).includes("stays on your phone: Jane knee rehab"));
+});
+trainerTest("a client's backup never changes the master list", async () => {
+  await publish(list => { lift(list, "plank").description = "new cue"; });
+  for(const mode of ["merge", "replace"]){
+    const w = await open();
+    const b = backupOf(w);
+    b.build = "client"; b.library = { seedRev:1, rev:1 };
+    b.lifts.forEach(l => { l.t = 1; delete l.offered; l.active = 1; });
+    lift(b.lifts, "plank").description = "old cue";
+    lift(b.lifts, "push-up").retired = 1;
+    delete lift(b.lifts, "deadlift").t;
+    Object.assign(lift(b.lifts, "deadlift"), { name:"Sumo Pull", description:"private note" });
+    b.sessions = [{id:"cs", date:"2026-01-01", entries:[{liftId:"deadlift", name:"Sumo Pull", sets:[{weight:1, reps:1}]}]}];
+    restore(w, b, mode);
+    eq([w.liftById("plank").description, w.liftById("deadlift").name, w.liftById("push-up").offered], ["new cue", "Deadlift", 1], mode);
+    eq([w.liftById("deadlift-mine").offered, sessionIds(w)], [0, ["deadlift-mine"]], mode);
+    const list = w.publishList();
+    ok(!JSON.stringify(list).includes("private note") && !list.some(l => l.retired), mode);
+  }
+});
+trainerTest("merging the trainer's own older backup keeps the current text", async () => {
+  let w = await open();
+  const old = backupOf(w);
+  await publish(list => { lift(list, "plank").description = "new cue"; });
+  w = await reload();
+  restore(w, old, "merge");
+  eq([w.liftById("plank").description, state(w).library.conflicts], ["new cue", []]);
+});
+clientTest("a renamed built-in is asked about even when the names look nothing alike", async () => {
+  const lifts = await stored();
+  lift(lifts, "deadlift").name = "My Trap Bar Pull";
+  let w = await open(() => { localStorage.setItem(P + "lifts", JSON.stringify(lifts)); noLibrary(); });
+  const pairs = () => j(w, "candidatePairs().map(p => p.own.id + '|' + p.t.id)");
+  eq(pairs(), ["deadlift-mine|deadlift"]);
+  const backup = backupOf(w);
+  w.differentExercise("deadlift-mine", "deadlift");
+  w = await reload();
+  eq(pairs(), []);
+  w = await open();
+  restore(w, backup, "replace");
+  eq(pairs(), ["deadlift-mine|deadlift"], "after restore");
+});
+trainerTest("the publish page lists renames, every new lift and affected starters", async () => {
+  const w = await open();
+  w.eval("liftById('plank').name = 'Front Plank'; liftById('deadlift').offered = 0;" +
+    "for(let i = 0; i < 41; i++) state.lifts.push(Object.assign({}, liftById('plank'), { id:'n' + i, name:'Extra number ' + i }))");
+  w.liftById("push-up").offered = 0; w.liftById("barbell-bench-press").offered = 0;
+  w.openPublish();
+  ok(text(w).includes("Renamed (1)") && text(w).includes("Plank \u2192 Front Plank"), "rename");
+  ok(text(w).includes("Extra number 40"), "41st");
+  ok(text(w).includes("Starter workouts use") && text(w).includes("Push Day"), "starter");
+});
+trainerTest("lifts left unmarked by a failed first update are not sent as retired", async () => {
+  const w = await open();
+  w.eval("state.lifts.forEach(l => { delete l.offered; })");
+  eq(w.publishList().filter(l => l.retired).length, 0);
+});
+clientTest("only suggestions that were on screen count as answered", async () => {
+  const w = await open();
+  const shown = j(w, "dupMatches('Bench Press').map(l => l.id)");
+  ok(!shown.includes("dumbbell-bench-press"), "test needs a hidden match");
+  addOwn(w, "Bench Press");
+  ok(j(w, "candidatePairs().map(p => p.t.id)").includes("dumbbell-bench-press"));
+});
+clientTest("combining also moves the generator's memory", async () => {
+  const w = await open();
+  const own = addOwn(w, "Zed Pull");
+  w.saveHistory("pull", [own.id]);
+  w.sameExercise(own.id, "deadlift");
+  eq(j(w, "loadHistory()[0].ids"), ["deadlift"]);
+});
+clientTest("two different renames of one lift stay separate after a merge", async () => {
+  const lifts = await stored();
+  lift(lifts, "deadlift").name = "Trap Bar Pull";
+  let w = await open(() => { localStorage.setItem(P + "lifts", JSON.stringify(lifts)); noLibrary(); });
+  const other = backupOf(w);
+  lift(other.lifts, "deadlift-mine").name = "Snatch Grip Pull";
+  other.sessions = [{id:"os", date:"2026-01-01", entries:[{liftId:"deadlift-mine", name:"Snatch Grip Pull", sets:[{weight:1, reps:1}]}]}];
+  restore(w, other, "merge");
+  eq([w.liftById("deadlift-mine").name, w.liftById("deadlift-mine-2").name, sessionIds(w)], ["Trap Bar Pull", "Snatch Grip Pull", ["deadlift-mine-2"]]);
+});
+
+// ---------- safeguards that had no test ----------
+trainerTest("a phone from before this update keeps its own lifts private", async () => {
+  const lifts = await stored();
+  lifts.push(Object.assign(newLift("secret", "Private Drill"), { active:1 }));
+  const w = await open(() => { localStorage.setItem(P + "lifts", JSON.stringify(lifts)); noLibrary(); });
+  eq([w.liftById("secret").offered, w.liftById("plank").offered], [0, 1]);
+});
+trainerTest("a phone from before this update takes changes to lifts it never edited", async () => {
+  const lifts = await stored();
+  await publish(list => { lift(list, "plank").description = "new cue"; });
+  const w = await open(() => { localStorage.setItem(P + "lifts", JSON.stringify(lifts)); noLibrary(); });
+  eq([w.liftById("plank").description, state(w).library.conflicts], ["new cue", []]);
+});
+clientTest("retired lifts are not offered by the picker", async () => {
+  await publish(list => { lift(list, "plank").retired = 1; });
+  const w = await open();
+  w.eval("state.picker = { query:'Plank', muscle:'' }");
+  ok(!w.pickerMatches().some(l => l.id === "plank"));
+});
+clientTest("a trainer's backup doesn't turn the trainer's renames into client lifts", async () => {
+  const w = await open();
+  const b = backupOf(w);
+  b.build = "full"; b.lifts.forEach(l => { delete l.t; l.offered = 1; });
+  lift(b.lifts, "deadlift").name = "Trainer Working Title";
+  restore(w, b, "replace");
+  eq([!!w.liftById("deadlift-mine"), w.liftById("deadlift").name], [false, "Deadlift"]);
+});
+clientTest("coming back to an open app brings the list up to date", async () => {
+  const w = await open();
+  localStorage.setItem(P + "lifts", JSON.stringify(JSON.parse(localStorage.getItem(P + "lifts")).filter(l => l.id !== "plank")));
+  localStorage.removeItem(P + "library");
+  w.resync();
+  ok(w.liftById("plank"));
+});
+clientTest("merging an old backup catches it up before combining", async () => {
+  const w = await open();
+  const b = backupOf(w);
+  b.library = { seedRev:1 }; b.lifts.forEach(l => { delete l.t; });
+  lift(b.lifts, "deadlift").name = "My Trap Bar Pull";
+  b.sessions = [{id:"os", date:"2026-01-01", entries:[{liftId:"deadlift", name:"My Trap Bar Pull", sets:[{weight:1, reps:1}]}]}];
+  restore(w, b, "merge");
+  eq([sessionIds(w), w.liftById("deadlift-mine").name], [["deadlift-mine"], "My Trap Bar Pull"]);
+});
+clientTest("a restore that fails leaves the library record alone", async () => {
+  const w = await open();
+  const b = backupOf(w);
+  b.library.notSame = ["a|b"];
+  b.sessions = [{id:"s", date:"2026-01-01", entries:[]}];
+  const before = localStorage.getItem(P + "library");
+  const real = w.Storage.prototype.setItem;
+  w.Storage.prototype.setItem = function(k, v){ if(k === P + "sessions") throw new Error("quota"); return real.call(this, k, v); };
+  restore(w, b, "merge");
+  w.Storage.prototype.setItem = real;
+  eq(localStorage.getItem(P + "library"), before);
 });
