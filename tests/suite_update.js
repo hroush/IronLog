@@ -361,6 +361,7 @@ test("turning suggestions off clears them from the workout in progress", async (
   freestyle(w, ["deadlift"]);
   w.go("settings"); w.setFillOn(false); w.resumeSession();
   eq([weights(w)[0], state(w).draft.entries[0].sets[0].sug], ["", undefined]);
+  ok(!localStorage.getItem(P + "draft").includes('"sug"'), "still saved");
 });
 test("a suggestion survives another copy's writes, and junk is dropped", async () => {
   let w = await open();
@@ -389,4 +390,6 @@ clientTest("combining warns before notes would be cut off", async () => {
   w.eval("liftById('" + own.id + "').description = 'd'.repeat(500); liftById('deadlift').myNotes = 'n'.repeat(1800); saveLifts(state.lifts)");
   w.confirmAnswer = false; w.sameExercise(own.id, "deadlift");
   ok(w.asked.at(-1).includes("cut off"));
+  w.eval("liftById('deadlift').myNotes = 'short'"); w.sameExercise(own.id, "deadlift");
+  ok(!w.asked.at(-1).includes("cut off"), "no warning when it fits");
 });
