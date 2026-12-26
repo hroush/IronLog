@@ -418,6 +418,43 @@ test("templates and saved workouts respect exclusions; history doesn't change", 
   eq(localStorage.getItem(P + "sessions"), history);
 });
 
+test("excluding or deleting from the edit form clears it from results", async () => {
+  const w = await open();
+  w.go("generate"); w.generateWorkout();
+  const id = state(w).workoutResult[0];
+  w.openLiftForm({ id }); q(w, "#f_active").checked = false; w.saveLiftForm();
+  eq([state(w).workoutResult.includes(id), state(w).workoutResult.length], [false, 5]);
+});
+test("Save as Workout leaves out an excluded lift", async () => {
+  const w = await open();
+  state(w).workoutResult = ["push-up", "plank"];
+  w.eval("liftById('plank').active = 0");
+  w.saveGeneratedAsWorkout();
+  eq(state(w).workoutDraft.items.map(i => i.liftId), ["push-up"]);
+});
+test("a saved-workout lift with a blank id is kept", async () => {
+  const w = await open(() => localStorage.setItem(P + "workouts",
+    JSON.stringify([{id:"xw", name:"Mine", items:[{liftId:"", name:"Sled Drag"}, {liftId:"plank", name:"Plank"}]}])));
+  eq(state(w).workouts[0].items.map(i => i.liftId), ["sled-drag", "plank"]);
+});
+test("the picker is left if the workout changes in another copy", async () => {
+  const w = await open();
+  freestyle(w, ["push-up"]);
+  w.startSwap(0);
+  localStorage.removeItem(P + "draft");
+  await until(() => state(w).page === "home", "left the picker");
+});
+test("re-reading does not see a change in an edited past workout", async () => {
+  const w = await open();
+  freestyle(w, ["push-up"]);
+  w.eval("state.draft.entries[0].sets[0] = {weight:'', reps:'8'}"); w.finishSession();
+  w.editSession(state(w).sessions[0].id);
+  const box = q(w, ".set-grid input"); box.focus(); w.startSwap; w.openModal("push-up");
+  const before = q(w, ".modal-sheet");
+  w.resync();
+  ok(before.isConnected, "page was redrawn");
+});
+
 // ---------- CSV ----------
 const csv = w => w.toCSV(state(w).lifts);
 test("an export imports back with no changes", async () => {

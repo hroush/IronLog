@@ -1,3 +1,4 @@
 iron-log-backup*
+iron-log-damaged-*
 originals-*/
 __pycache__/

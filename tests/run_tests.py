@@ -80,6 +80,13 @@ def main():
         site = pathlib.Path(tmp) / "site"
         site.mkdir()
         build.build(site)
+        # What is committed must be what the source builds.
+        if pathlib.Path(args.app).resolve() == ROOT / "iron-log.html":
+            stale = [str(p.relative_to(site)) for p in site.rglob("*") if p.is_file()
+                     and (not (ROOT / p.relative_to(site)).is_file() or (ROOT / p.relative_to(site)).read_bytes() != p.read_bytes())]
+            if stale:
+                failed += 1
+                print("STALE BUILD - run python tools/build.py:", ", ".join(stale))
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), make_handler(site, pathlib.Path(args.app)))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         for kind in ("full", "client"):
