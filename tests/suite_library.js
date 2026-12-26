@@ -1,0 +1,304 @@
+// Tests for the trainer's published list: updates, duplicates and publishing.
+const LIST = () => fetch("/__test__/list.json").then(r => r.json());
+// Stand in for an app update: change the published list, bump its rev.
+async function publish(change){
+  const list = await LIST();
+  if(!change) return fetch("/__published", { method:"POST", body:"" });
+  list.rev = 2; change(list.lifts, list);
+  await fetch("/__published", { method:"POST", body:JSON.stringify(list) });
+}
+const lift = (list, id) => list.find(l => l.id === id);
+function newLift(id, name, more){
+  const l = { id, name, description:"d", tags:["strength"], movement_type:"compound", single_side:0, equipment:"barbell",
+    chest:0, back:0, shoulders:0, biceps:0, triceps:0, forearms:0, abs:0, quads:1, hamstrings:0, glutes:0, calves:0, support:0 };
+  return Object.assign(l, more);
+}
+// A client adds their own exercise through the form.
+function addOwn(w, name){
+  w.openLiftForm({ prefill:name });
+  q(w, "#prim_quads").checked = true;
+  w.saveLiftForm();
+  return state(w).lifts.find(l => l.name === name);
+}
+function logOne(w, id){
+  freestyle(w, [id]);
+  w.eval("state.draft.entries[0].sets[0] = {weight:'50', reps:'5'}");
+  w.finishSession();
+}
+const dump = w => JSON.stringify(Object.keys(w.localStorage).filter(k => k.startsWith(P)).sort().map(k => [k, w.localStorage.getItem(k)]));
+const sessionIds = w => j(w, "state.sessions.flatMap(s => s.entries.map(e => e.liftId))");
+
+clientTest("an update changes, adds and retires; exclusions survive", async () => {
+  let w = await open();
+  w.setLiftActive("plank", false); w.setLiftActive("push-up", false);
+  await publish(list => {
+    Object.assign(lift(list, "plank"), { name:"Front Plank", description:"new cue", equipment:"other", abs:2, back:1 });
+    lift(list, "push-up").retired = 1; lift(list, "deadlift").retired = 1;
+    list.push(newLift("sled-push", "Sled Push"));
+  });
+  w = await reload();
+  const p = w.liftById("plank");
+  eq([p.name, p.description, p.equipment, p.abs, p.back, p.active], ["Front Plank", "new cue", "other", 2, 1, 0]);
+  eq([w.liftById("sled-push").active, w.liftById("deadlift").retired], [1, 1]);
+  const notice = text(w);
+  ok(notice.includes("Sled Push") && notice.includes("Front Plank") && notice.includes("No longer offered"), "notice");
+  w.dismissNotice();
+  w = await reload();
+  ok(!text(w).includes("trainer updated"), "shown once");
+  await publish(list => { list.rev = 3; });
+  w = await reload();
+  eq(w.liftById("push-up").active, 0, "choice kept after it returns");
+});
+clientTest("retired lifts leave pools but stay in history and saved workouts", async () => {
+  let w = await open();
+  w.useStarter(0); w.saveWorkoutForm(); logOne(w, "barbell-bench-press");
+  await publish(list => { lift(list, "barbell-bench-press").retired = 1; });
+  w = await reload();
+  for(const where of [w.poolFor("push"), w.stationPoolFor("push"), w.swapSuggestions("dumbbell-bench-press")])
+    ok(!where.some(l => l.id === "barbell-bench-press"), "in a pool");
+  w.go("search", { searchQuery:"Barbell Bench Press" });
+  ok(!qa(w, ".lift-row .name").some(e => e.textContent.startsWith("Barbell Bench")), "listed");
+  w.useStarter(0);
+  ok(!state(w).workoutDraft.items.some(i => i.liftId === "barbell-bench-press"), "template");
+  w.go("history"); state(w).historyView = "lift"; w.render();
+  ok(text(w).includes("Barbell Bench Press"), "history");
+  w.startSession(state(w).workouts[0].id);
+  eq(state(w).draft.entries[0].liftId, "barbell-bench-press");
+});
+clientTest("data from the live version upgrades, keeping a renamed built-in as theirs", async () => {
+  await publish(list => { Object.assign(lift(list, "plank"), { name:"Front Plank" }); });
+  const lifts = (await LIST()).lifts.map(l => Object.assign({ active:1 }, l));
+  lift(lifts, "deadlift").name = "My Trap Bar Pull";
+  lift(lifts, "plank").active = 0;
+  const w = await open(() => {
+    localStorage.setItem(P + "lifts", JSON.stringify(lifts));
+    localStorage.setItem(P + "sessions", JSON.stringify([{id:"xs", date:"2026-01-01", entries:[
+      {liftId:"deadlift", name:"My Trap Bar Pull", sets:[{weight:1, reps:1}]}, {liftId:"plank", name:"Plank", sets:[{weight:1, reps:1}]}]}]));
+  });
+  eq(sessionIds(w), ["deadlift-mine", "plank"]);
+  eq([w.liftById("deadlift-mine").name, !!w.liftById("deadlift-mine").t, w.liftById("deadlift").name], ["My Trap Bar Pull", false, "Deadlift"]);
+  eq([w.liftById("plank").name, w.liftById("plank").active], ["Front Plank", 0]);
+});
+clientTest("a new trainer lift never takes over a client's lift with the same id", async () => {
+  const w0 = await open();
+  const own = Object.assign(newLift("sled-push", "Sled Drag Backwards"), { active:1 });
+  const stored = JSON.parse(localStorage.getItem(P + "lifts")).concat(own);
+  await publish(list => { list.push(newLift("sled-push", "Sled Push")); });
+  const w = await open(() => {
+    localStorage.setItem(P + "lifts", JSON.stringify(stored));
+    localStorage.setItem(P + "sessions", JSON.stringify([{id:"xs", date:"2026-01-01", entries:[{liftId:"sled-push", name:"Sled Drag Backwards", sets:[{weight:1, reps:1}]}]}]));
+  });
+  eq([sessionIds(w), w.liftById("sled-push").name, w.liftById("sled-push-mine").name], [["sled-push-mine"], "Sled Push", "Sled Drag Backwards"]);
+});
+clientTest("identical names are asked about, never merged by themselves", async () => {
+  let w = await open();
+  const own = addOwn(w, "Sled Push");
+  ok(own.id !== "sled-push", "own ids never collide with published ones");
+  logOne(w, own.id);
+  w.useStarter(0); state(w).workoutDraft.items.push({ liftId:own.id, name:own.name }); w.saveWorkoutForm();
+  freestyle(w, [own.id]);
+  w.eval("state.draft.entries[0].sets[0] = {weight:'7', reps:''}; persistDraft()");
+  w.setLiftActive(own.id, false);
+  await publish(list => { list.push(newLift("sled-push", "Sled Push")); });
+  w = await reload();
+  ok(w.liftById(own.id) && w.liftById("sled-push"), "both exist until answered");
+  tap(w, "Check 1 possible duplicate");
+  eq(state(w).page, "matches");
+  const counts = () => j(w, "[state.sessions[0].entries.length, state.workouts[0].items.length, state.draft.entries.length]");
+  const before = counts();
+  tap(w, "Same exercise");
+  ok(!w.liftById(own.id), "own copy gone");
+  eq([sessionIds(w), counts(), w.liftById("sled-push").active], [["sled-push"], before, 0]);
+  eq([j(w, "state.workouts[0].items.at(-1).liftId"), state(w).draft.entries[0].liftId, state(w).draft.entries[0].sets[0].weight], ["sled-push", "sled-push", "7"]);
+  w = await reload();
+  eq(sessionIds(w), ["sled-push"]);
+  eq(w.candidatePairs().length, 0);
+});
+clientTest("Different is remembered, also through backup and a new phone", async () => {
+  let w = await open();
+  const own = addOwn(w, "Sled Push");
+  await publish(list => { list.push(newLift("sled-push", "Sled Push")); });
+  w = await reload();
+  w.openMatches(); tap(w, "Decide later");
+  eq(w.candidatePairs().length, 1);
+  w.openMatches(); tap(w, "Different");
+  eq(w.candidatePairs().length, 0);
+  const b = j(w, "buildBackup()");
+  w = await reload(); eq(w.candidatePairs().length, 0);
+  for(const mode of ["merge", "replace"]){
+    w = await open(); w.handleBackupText(JSON.stringify(b)); w.applyRestore(mode);
+    eq([!!w.liftById(own.id), w.candidatePairs().length], [true, 0], mode);
+  }
+});
+clientTest("an old backup after combining asks again and keeps one copy of history", async () => {
+  let w = await open();
+  const own = addOwn(w, "Sled Push"); logOne(w, own.id);
+  const b = j(w, "buildBackup()");
+  await publish(list => { list.push(newLift("sled-push", "Sled Push")); });
+  w = await reload(); w.sameExercise(own.id, "sled-push");
+  w.handleBackupText(JSON.stringify(b)); w.applyRestore("merge");
+  eq([state(w).sessions.length, sessionIds(w)], [1, ["sled-push"]]);
+  eq(w.candidatePairs().length, 1);
+});
+test("a backup with a newer list is refused", async () => {
+  const w = await open();
+  const b = j(w, "buildBackup()"); b.library.rev = 99;
+  eq(w.handleBackupText(JSON.stringify(b)), false);
+});
+test("name matching is narrow", async () => {
+  const w = await open();
+  const yes = [["Push-Up","push up"], ["Push-Up","Pushups"], ["DB Bench Press","Dumbbell Bench Press"], ["RDL","Romanian Deadlift"],
+    ["Bench Press Dumbbell","Dumbbell Bench Press"], ["Zercher Squatt","Zercher Squat"], ["Romanian Deadlift","Barbell Romanian Deadlift"]];
+  const no = [["Incline Press","Decline Press"], ["Dumbbell Curl","Barbell Curl"], ["Row","Barbell Row"], ["","!!!"], ["Жим","Тяга"], ["Squat","Jump Squat"]];
+  eq(yes.filter(([a,b]) => !w.similarName(a,b)), []);
+  eq(no.filter(([a,b]) => w.similarName(a,b)), []);
+  ok(w.sameName("Жим лёжа", "жим лежа"));
+  const names = j(w, "PUBLISHED.lifts.map(l => l.name)");
+  eq(names.filter((a, i) => names.slice(i + 1).some(b => w.sameName(a, b))), []);
+});
+clientTest("storage failing at any write leaves the old data exactly", async () => {
+  let w = await open();
+  w.useStarter(0); w.saveWorkoutForm(); logOne(w, "deadlift");
+  const lifts = JSON.parse(localStorage.getItem(P + "lifts"));
+  lifts.forEach(l => { delete l.t; }); lift(lifts, "deadlift").name = "My Pull";
+  localStorage.setItem(P + "lifts", JSON.stringify(lifts));
+  localStorage.removeItem(P + "library");
+  const start = dump(w);
+  await publish(list => { list.push(newLift("sled-push", "Sled Push")); });
+  for(const key of ["sessions", "lifts", "library"]){
+    const real = Storage.prototype.setItem;
+    let first = true;
+    // Break this key before the app's own start-up code runs.
+    w = await load("/app/" + BUILD + ".html");
+    const undoState = dump(w);
+    localStorage.clear(); JSON.parse(start).forEach(([k, v]) => localStorage.setItem(k, v));
+    w.eval("state.lifts = loadLifts(); state.sessions = loadSessions(); state.workouts = loadWorkouts(); state.library = loadLibrary()");
+    const before = dump(w);
+    w.Storage.prototype.setItem = function(k, v){ if(k === P + key && first){ first = false; throw new Error("quota"); } return real.call(this, k, v); };
+    w.syncLibrary();
+    w.Storage.prototype.setItem = real;
+    eq(dump(w), before, "after failing " + key);
+    w.syncLibrary();
+    eq(sessionIds(w), ["deadlift-mine"], "retry " + key);
+  }
+});
+test("a second load writes nothing", async () => {
+  await publish(list => { list.push(newLift("sled-push", "Sled Push")); });
+  let w = await open(); logOne(w, "deadlift");
+  w = await reload();
+  const writes = [];
+  const real = w.Storage.prototype.setItem;
+  w.Storage.prototype.setItem = function(k, v){ writes.push(k); return real.call(this, k, v); };
+  w.syncLibrary();
+  w.Storage.prototype.setItem = real;
+  eq(writes, []);
+});
+clientTest("an older copy left open does not undo a newer list", async () => {
+  let w = await open();
+  const lifts = JSON.parse(localStorage.getItem(P + "lifts")); lift(lifts, "plank").name = "Newer Name";
+  localStorage.setItem(P + "lifts", JSON.stringify(lifts));
+  localStorage.setItem(P + "library", JSON.stringify({ rev:5 }));
+  w = await reload();
+  eq(w.liftById("plank").name, "Newer Name");
+});
+clientTest("trainer lifts are read-only for clients", async () => {
+  const w = await open();
+  w.openLiftForm({ id:"plank" });
+  ok(!q(w, "#f_name") && text(w).includes("Exclude from my workouts"));
+  const before = dump(w);
+  w.saveLiftForm(); w.deleteLiftForm();
+  eq(dump(w), before);
+  tap(w, "Exclude from my workouts");
+  eq(w.liftById("plank").active, 0);
+});
+clientTest("adding a duplicate is suggested against while typing", async () => {
+  const w = await open();
+  w.setLiftActive("push-up", false);
+  w.openLiftForm({});
+  const box = q(w, "#f_name");
+  type(w, box, "pushup");
+  ok(w.document.activeElement === box && q(w, "#dup-hint").textContent.includes("Push-Up"));
+  q(w, "#prim_chest").checked = true;
+  const n = state(w).lifts.length;
+  w.saveLiftForm();
+  eq(state(w).lifts.length, n, "exact duplicate blocked");
+  tap(w, "Use this one");
+  eq([w.liftById("push-up").active, state(w).lifts.length], [1, n]);
+  w.startSession(null); w.startAddToSession();
+  w.openLiftForm({ prefill:"Plankk" });
+  tap(w, "Use this one");
+  eq([state(w).page, state(w).draft.entries[0].liftId], ["session", "plank"]);
+  addOwn(w, "Dumbbell Romanian Deadlifts Paused");
+  eq(w.candidatePairs().length, 0);
+});
+
+// ---------- trainer ----------
+trainerTest("an update never overwrites what the trainer changed", async () => {
+  let w = await open();
+  const edit = (id, d) => w.eval("liftById('" + id + "').description = '" + d + "'; saveLifts(state.lifts)");
+  edit("plank", "phone only"); edit("deadlift", "phone side");
+  await publish(list => {
+    lift(list, "push-up").description = "published only";
+    lift(list, "deadlift").description = "published side";
+  });
+  w = await reload();
+  eq(["plank","push-up","deadlift"].map(id => w.liftById(id).description), ["phone only", "published only", "phone side"]);
+  eq(state(w).library.conflicts, ["deadlift"]);
+  w.openPublish();
+  ok(!qa(w, "button").some(b => b.textContent === "Send list"), "blocked until decided");
+  tap(w, "Use published");
+  eq([w.liftById("deadlift").description, state(w).library.conflicts], ["published side", []]);
+});
+trainerTest("publishing an older file keeps the newer edit", async () => {
+  let w = await open();
+  const edit = d => w.eval("liftById('plank').description = '" + d + "'; saveLifts(state.lifts)");
+  w.shareFile = async () => "shared";
+  edit("A"); await w.sendPublish();
+  edit("B"); await w.sendPublish();
+  await publish(list => { lift(list, "plank").description = "A"; });
+  w = await reload();
+  eq([w.liftById("plank").description, state(w).library.conflicts], ["B", ["plank"]]);
+});
+trainerTest("an edit made after sending is not a conflict", async () => {
+  let w = await open();
+  w.shareFile = async () => "shared";
+  w.eval("liftById('plank').description = 'sent'; saveLifts(state.lifts)");
+  await w.sendPublish();
+  w.eval("liftById('plank').description = 'later'; saveLifts(state.lifts)");
+  await publish(list => { lift(list, "plank").description = "sent"; });
+  w = await reload();
+  eq([w.liftById("plank").description, state(w).library.conflicts], ["later", []]);
+});
+trainerTest("the publish file holds only offered or published lifts, nothing personal", async () => {
+  let w = await open();
+  logOne(w, "plank"); w.setName("Secret Client");
+  w.openLiftForm({ prefill:"Private Thing" }); q(w, "#prim_abs").checked = true; q(w, "#f_offered").checked = false; w.saveLiftForm();
+  w.openLiftForm({ prefill:"For Everyone" }); q(w, "#prim_abs").checked = true; w.saveLiftForm();
+  w.openLiftForm({ id:"push-up" }); q(w, "#f_offered").checked = false; w.saveLiftForm();
+  let sent = "";
+  w.shareFile = async (name, content) => { sent = content; return "shared"; };
+  w.openPublish(); await w.sendPublish();
+  const file = JSON.parse(sent);
+  eq(Object.keys(file).sort(), ["app","baseRev","exportedAt","formatVersion","lifts"]);
+  ok(!/Private Thing|Secret Client|sessions|"active"|"offered"/.test(sent), "leak");
+  ok(file.lifts.some(l => l.name === "For Everyone") && file.lifts.find(l => l.id === "push-up").retired === 1);
+  eq(file.lifts.find(l => l.id === "cable-crossover").retired, undefined, "gym exclusions stay private");
+});
+trainerTest("the publish page blocks a list that would be refused", async () => {
+  const w = await open();
+  w.eval("liftById('plank').abs = 0; liftById('plank').tags = ['strength']; liftById('push-up').name = 'Deadlift'");
+  w.openPublish();
+  ok(text(w).includes("primary muscle") && text(w).includes("two offered lifts"));
+  ok(!qa(w, "button").some(b => b.textContent === "Send list"));
+});
+trainerTest("a published lift can't be deleted or dropped by reset or CSV", async () => {
+  const w = await open();
+  w.shareFile = async () => "shared";
+  w.openLiftForm({ prefill:"Sled Push" }); q(w, "#prim_quads").checked = true; w.saveLiftForm();
+  await w.sendPublish();
+  w.openLiftForm({ id:"sled-push" }); w.deleteLiftForm();
+  ok(w.liftById("sled-push"), "deleted");
+  w.resetLibrary();
+  ok(w.liftById("sled-push"), "reset");
+  ok(w.planImport("name\nPlank\n").lifts.some(l => l.id === "sled-push"), "csv");
+});

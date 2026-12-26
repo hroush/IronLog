@@ -129,6 +129,7 @@
     font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; padding:9px 8px; min-width:84px; cursor:pointer;}
   .inc-btn.off{border-color:var(--bad); color:var(--bad);}
   .link-btn{background:none; border:none; padding:6px 0 0; color:var(--text-dim); font-size:12px; text-decoration:underline; cursor:pointer;}
+  .yours{font-size:10px; text-transform:uppercase; letter-spacing:0.06em; color:var(--accent); border:1px solid var(--accent); border-radius:3px; padding:1px 5px; margin-left:4px;}
   .tag-inactive{font-size:10px; text-transform:uppercase; letter-spacing:0.06em;
     color:var(--bad); border:1px solid var(--bad); border-radius:3px; padding:2px 6px;}
 
@@ -246,8 +247,8 @@ const K_SCHEMA = KEY_PREFIX + "schema";
 const SCHEMA_VERSION = 2;
 const K_LIBRARY = KEY_PREFIX + "library";   // which built-in library fixes this device has had
 const SEED_REV = 1;
-const APP_VERSION = "2026-12-26";
-const TRAINER_ONLY_PAGES = ["stations", "presets", "presetEdit", "data"];
+const APP_VERSION = "2026-12-26.2";
+const TRAINER_ONLY_PAGES = ["stations", "presets", "presetEdit", "data", "publish"];
 
 const MUSCLES = ["chest","back","shoulders","biceps","triceps","forearms","abs","quads","hamstrings","glutes","calves"];
 const EQUIPMENT = ["barbell","dumbbell","bodyweight","machine","cable","kettlebell","band","other"];
@@ -270,9 +271,167 @@ const WORKOUT_TYPES = {
 };
 
 const RAW_SEED_LIFTS = [{"id": "barbell-bench-press", "name": "Barbell Bench Press", "description": "Lie on a flat bench, lower the bar to mid-chest, press up to lockout.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 1, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "incline-barbell-bench-press", "name": "Incline Barbell Bench Press", "description": "Bench set to ~30-45 degrees, lower bar to upper chest, press up.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 1, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "decline-barbell-bench-press", "name": "Decline Barbell Bench Press", "description": "Bench declined, lower bar to lower chest, press to lockout.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 1, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "dumbbell-bench-press", "name": "Dumbbell Bench Press", "description": "Press two dumbbells from chest level to full extension, lying on a flat bench.", "tags": ["strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 1, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "incline-dumbbell-press", "name": "Incline Dumbbell Press", "description": "Press dumbbells from shoulder level to overhead on an inclined bench.", "tags": ["strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 1, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "dumbbell-flye", "name": "Dumbbell Flye", "description": "Lying on a flat bench, sweep dumbbells out and up in an arc with slightly bent elbows.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 1, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "incline-dumbbell-flye", "name": "Incline Dumbbell Flye", "description": "Same arcing motion as a flat flye, performed on an inclined bench to target upper chest.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 1, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "cable-crossover", "name": "Cable Crossover", "description": "Standing between two cable towers, pull handles down and together in front of the body.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "cable", "chest": 1, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 0}, {"id": "push-up", "name": "Push-Up", "description": "Bodyweight press from a plank position, lowering the chest to the floor and pushing back up.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 1, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "chest-dip", "name": "Chest Dip", "description": "On parallel bars, lean forward and lower the body, driving mainly through the chest.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 1, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "machine-chest-press", "name": "Machine Chest Press", "description": "Seated machine press, pushing handles forward from chest level to full extension.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "machine", "chest": 1, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 0}, {"id": "pec-deck", "name": "Pec Deck", "description": "Seated machine, bring padded arms together in front of the chest in a hugging motion.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "machine", "chest": 1, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 0}, {"id": "deadlift", "name": "Deadlift", "description": "Hinge at the hips to lift a loaded barbell from the floor to standing, keeping the back flat.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 1, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 1, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "sumo-deadlift", "name": "Sumo Deadlift", "description": "Wide-stance deadlift variation that shifts more load to the hips and inner thighs.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 1, "glutes": 1, "calves": 0, "support": 1, "active": 1}, {"id": "barbell-row", "name": "Barbell Row", "description": "Hinged over, row a loaded barbell to the lower chest/upper abdomen, squeezing the back.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 1, "shoulders": 0, "biceps": 2, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "pendlay-row", "name": "Pendlay Row", "description": "Strict, dead-stop barbell row performed from the floor each rep for a strict back contraction.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 1, "shoulders": 0, "biceps": 2, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "single-arm-dumbbell-row", "name": "Single-Arm Dumbbell Row", "description": "One knee and hand on a bench, row a dumbbell to the hip with the free arm.", "tags": ["strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 1, "shoulders": 0, "biceps": 2, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "pull-up", "name": "Pull-Up", "description": "Hang from a bar with an overhand grip and pull the chin above the bar.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 1, "shoulders": 0, "biceps": 2, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "chin-up", "name": "Chin-Up", "description": "Underhand-grip pull-up, pulling the chin above the bar with more bicep involvement.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 1, "shoulders": 0, "biceps": 1, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "lat-pulldown", "name": "Lat Pulldown", "description": "Seated, pull a cable bar down to the upper chest, leading with the elbows.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "cable", "chest": 0, "back": 1, "shoulders": 0, "biceps": 2, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "seated-cable-row", "name": "Seated Cable Row", "description": "Seated, pull a cable handle to the torso while keeping the back upright.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "cable", "chest": 0, "back": 1, "shoulders": 0, "biceps": 2, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "t-bar-row", "name": "T-Bar Row", "description": "Wedge one end of a barbell in a corner or landmine attachment, straddle it, and row the loaded end to the chest.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 1, "shoulders": 0, "biceps": 2, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "straight-arm-pulldown", "name": "Straight-Arm Pulldown", "description": "Standing at a cable, pull a straight bar down to the thighs with arms kept straight.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "cable", "chest": 0, "back": 1, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "face-pull", "name": "Face Pull", "description": "Pull a rope cable attachment toward the face, elbows high, to target rear delts and upper back.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "cable", "chest": 0, "back": 1, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "rack-pull", "name": "Rack Pull", "description": "Partial deadlift from knee height, emphasizing the upper back and lockout strength.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 1, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 2, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "overhead-press", "name": "Barbell Overhead Press", "description": "Standing, press a loaded barbell from shoulder height to full overhead lockout.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "dumbbell-shoulder-press", "name": "Dumbbell Shoulder Press", "description": "Press two dumbbells from shoulder height to overhead, seated or standing.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "arnold-press", "name": "Arnold Press", "description": "Dumbbell press that rotates from a palms-in start to a palms-out lockout overhead.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "lateral-raise", "name": "Dumbbell Lateral Raise", "description": "Raise dumbbells out to the sides until arms are roughly parallel to the floor.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "front-raise", "name": "Dumbbell Front Raise", "description": "Raise a dumbbell or dumbbells straight out in front to shoulder height.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "rear-delt-flye", "name": "Rear Delt Flye", "description": "Bent-over raise of dumbbells out to the sides, targeting the rear shoulder.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 2, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "high-pull", "name": "High Pull", "description": "Explosively pull a barbell from the thighs up to chest height, leading with the elbows and driving through the hips.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 1, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 2, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "machine-shoulder-press", "name": "Machine Shoulder Press", "description": "Seated machine press, pushing handles overhead from shoulder height.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "machine", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 0}, {"id": "cable-lateral-raise", "name": "Cable Lateral Raise", "description": "Single-arm cable raise out to the side for constant tension on the side delt.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "cable", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "barbell-curl", "name": "Barbell Curl", "description": "Standing, curl a barbell from thighs to shoulders, keeping elbows fixed.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 1, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "dumbbell-curl", "name": "Dumbbell Curl", "description": "Standing or seated, curl dumbbells from thighs to shoulders, alternating or together.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 1, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "hammer-curl", "name": "Hammer Curl", "description": "Dumbbell curl performed with a neutral, palms-facing-in grip throughout.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 1, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "preacher-curl", "name": "Preacher Curl", "description": "Curl a barbell or dumbbell with arms braced on an angled pad to isolate the biceps.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 1, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "concentration-curl", "name": "Concentration Curl", "description": "Seated, brace the elbow against the inner thigh and curl a single dumbbell.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 1, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "cable-curl", "name": "Cable Curl", "description": "Standing at a low cable pulley, curl a bar or handle up toward the shoulders.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "cable", "chest": 0, "back": 0, "shoulders": 0, "biceps": 1, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "incline-dumbbell-curl", "name": "Incline Dumbbell Curl", "description": "Seated back on an inclined bench, curl dumbbells with the arms hanging behind the torso.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 1, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "close-grip-bench-press", "name": "Close-Grip Bench Press", "description": "Bench press with hands shoulder-width or closer to emphasize the triceps.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 2, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 1, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "tricep-pushdown", "name": "Tricep Pushdown", "description": "Standing at a high cable, push a bar or rope down to full elbow extension.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "cable", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 1, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "overhead-tricep-extension", "name": "Overhead Tricep Extension", "description": "Extend a dumbbell or cable overhead from behind the head to full lockout.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 1, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "skull-crusher", "name": "Skull Crusher", "description": "Lying on a bench, lower a barbell or EZ-bar to the forehead and extend back up.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 1, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "dumbbell-kickback", "name": "Dumbbell Kickback", "description": "Hinged over, extend a dumbbell straight back until the arm is locked out.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 1, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "tricep-dip", "name": "Tricep Dip", "description": "Bench or bar dip performed upright to emphasize the triceps over the chest.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 2, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 1, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "diamond-push-up", "name": "Diamond Push-Up", "description": "Push-up with hands close together forming a diamond shape to bias the triceps.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 2, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 1, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "wrist-curl", "name": "Wrist Curl", "description": "Seated, forearms on thighs or a bench, curl a barbell up using only the wrists.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 1, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "reverse-wrist-curl", "name": "Reverse Wrist Curl", "description": "Same setup as a wrist curl, performed with palms facing down to hit the extensors.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 1, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "farmers-carry", "name": "Farmer's Carry", "description": "Walk for distance or time while holding a heavy dumbbell or kettlebell in each hand.", "tags": ["stability", "strength"], "movement_type": "compound", "single_side": 0, "equipment": "dumbbell", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 1, "abs": 2, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "reverse-curl", "name": "Reverse Curl", "description": "Barbell curl performed with an overhand grip to target the forearms and brachialis.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 2, "triceps": 0, "forearms": 1, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "plank", "name": "Plank", "description": "Hold a straight-body position on forearms and toes, bracing the core.", "tags": ["stability", "strength"], "movement_type": "isolated", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "hanging-leg-raise", "name": "Hanging Leg Raise", "description": "Hang from a bar and raise the legs to hip height or higher, controlling the descent.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 2, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "cable-crunch", "name": "Cable Crunch", "description": "Kneeling at a high cable, crunch down by flexing the spine against resistance.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "cable", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "ab-wheel-rollout", "name": "Ab Wheel Rollout", "description": "Kneeling, roll a wheel forward and back while keeping the core braced.", "tags": ["stability", "strength"], "movement_type": "compound", "single_side": 0, "equipment": "other", "chest": 0, "back": 2, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "russian-twist", "name": "Russian Twist", "description": "Seated, lean back slightly and rotate the torso side to side, optionally holding weight.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "sit-up", "name": "Sit-Up", "description": "Lying on the back, curl the torso up to a seated position and lower back down.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "bicycle-crunch", "name": "Bicycle Crunch", "description": "Lying on the back, alternate bringing opposite elbow to knee in a pedaling motion.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "mountain-climber", "name": "Mountain Climber", "description": "From a plank, drive knees alternately toward the chest at pace.", "tags": ["agility", "cardio"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 2, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "leg-raise", "name": "Lying Leg Raise", "description": "Lying flat, raise straight legs to vertical and lower with control.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 2, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "back-squat", "name": "Barbell Back Squat", "description": "Bar on the upper back, squat down until thighs are at least parallel, then stand.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 2, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "front-squat", "name": "Barbell Front Squat", "description": "Bar racked on the front shoulders, squat down keeping the torso upright.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "leg-press", "name": "Leg Press", "description": "Seated on a sled machine, press a loaded platform away using the legs.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "machine", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 2, "glutes": 2, "calves": 0, "support": 0, "active": 0}, {"id": "leg-extension", "name": "Leg Extension", "description": "Seated machine, extend the knees to lift a padded lever, isolating the quads.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "machine", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 0}, {"id": "walking-lunge", "name": "Walking Lunge", "description": "Step forward into a lunge, alternating legs while moving across the floor.", "tags": ["strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 2, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "bulgarian-split-squat", "name": "Bulgarian Split Squat", "description": "Rear foot elevated on a bench, squat down on the front leg.", "tags": ["strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "goblet-squat", "name": "Goblet Squat", "description": "Hold a dumbbell or kettlebell at the chest and squat down between the legs.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "step-up", "name": "Step-Up", "description": "Step up onto a bench or box leading with one leg, then step back down.", "tags": ["strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "hack-squat", "name": "Hack Squat", "description": "Machine squat performed on an angled sled, targeting the quads with back support.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "machine", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 0, "active": 0}, {"id": "romanian-deadlift", "name": "Romanian Deadlift", "description": "Hinge at the hips with a slight knee bend, lowering a barbell along the legs.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 1, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "lying-leg-curl", "name": "Lying Leg Curl", "description": "Lying face down on a machine, curl the heels toward the glutes against resistance.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "machine", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 1, "glutes": 0, "calves": 0, "support": 0, "active": 0}, {"id": "seated-leg-curl", "name": "Seated Leg Curl", "description": "Seated machine, curl the lower legs down and back against a padded lever.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "machine", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 1, "glutes": 0, "calves": 0, "support": 0, "active": 0}, {"id": "good-morning", "name": "Good Morning", "description": "Bar on the back, hinge forward at the hips keeping legs mostly straight, then return.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 1, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "kettlebell-swing", "name": "Kettlebell Swing", "description": "Hip-hinge swing of a kettlebell from between the legs to chest height using hip drive.", "tags": ["agility", "strength", "cardio"], "movement_type": "compound", "single_side": 0, "equipment": "kettlebell", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 1, "glutes": 1, "calves": 0, "support": 1, "active": 1}, {"id": "glute-ham-raise", "name": "Glute-Ham Raise", "description": "Anchored at the ankles, lower the torso forward and curl back up using the hamstrings.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "other", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 1, "glutes": 2, "calves": 0, "support": 1, "active": 0}, {"id": "single-leg-rdl", "name": "Single-Leg Romanian Deadlift", "description": "Balance on one leg and hinge forward, lowering a dumbbell while the other leg extends back.", "tags": ["stability", "strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 1, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "hip-thrust", "name": "Barbell Hip Thrust", "description": "Upper back on a bench, drive the hips up under a loaded barbell.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 2, "glutes": 1, "calves": 0, "support": 0, "active": 1}, {"id": "glute-bridge", "name": "Glute Bridge", "description": "Lying on the floor, drive the hips up by squeezing the glutes, then lower.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 2, "glutes": 1, "calves": 0, "support": 0, "active": 1}, {"id": "cable-kickback", "name": "Cable Glute Kickback", "description": "Ankle cuff attached to a low cable, kick the leg back and up against resistance.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "cable", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 2, "glutes": 1, "calves": 0, "support": 0, "active": 1}, {"id": "glute-bridge-machine", "name": "Machine Glute Bridge", "description": "Seated/lying machine variation of the hip thrust with fixed range of motion.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "machine", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 2, "glutes": 1, "calves": 0, "support": 0, "active": 0}, {"id": "clamshell", "name": "Clamshell", "description": "Lying on the side with knees bent, open the top knee against a band for glute activation.", "tags": ["stability", "mobility"], "movement_type": "isolated", "single_side": 1, "equipment": "band", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 1, "calves": 0, "support": 0, "active": 1}, {"id": "standing-calf-raise", "name": "Standing Calf Raise", "description": "Standing on a raised platform, rise onto the toes and lower with control.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "machine", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 1, "support": 0, "active": 0}, {"id": "seated-calf-raise", "name": "Seated Calf Raise", "description": "Seated machine with weight on the knees, raise the heels by extending the ankles.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "machine", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 1, "support": 0, "active": 0}, {"id": "donkey-calf-raise", "name": "Donkey Calf Raise", "description": "Hinged forward at the hips, raise the heels using a machine or partner load on the hips.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "machine", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 1, "support": 0, "active": 0}, {"id": "single-leg-calf-raise", "name": "Single-Leg Calf Raise", "description": "Standing on one foot, often on a step, raise and lower the heel through a full range.", "tags": ["strength","stability"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 1, "support": 0, "active": 1}, {"id": "lateral-shuffle", "name": "Lateral Shuffle", "description": "Stay low and shuffle sideways between two points, staying light on the feet.", "tags": ["agility"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 2, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "box-jump", "name": "Box Jump", "description": "Explosively jump from the ground onto a raised box, landing softly.", "tags": ["agility", "strength"], "movement_type": "compound", "single_side": 0, "equipment": "other", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 2, "support": 1, "active": 1}, {"id": "jump-rope", "name": "Jump Rope", "description": "Continuous rope jumping for footwork, timing, and calf/cardio endurance.", "tags": ["agility", "cardio"], "movement_type": "compound", "single_side": 0, "equipment": "other", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 1, "support": 1, "active": 1}, {"id": "ladder-drills", "name": "Agility Ladder Drills", "description": "Quick, patterned footwork through a flat agility ladder on the ground.", "tags": ["agility"], "movement_type": "compound", "single_side": 0, "equipment": "other", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 2, "hamstrings": 0, "glutes": 0, "calves": 2, "support": 1, "active": 1}, {"id": "cone-drills", "name": "Cone Drills", "description": "Sprint and change direction sharply around a set of cones.", "tags": ["agility"], "movement_type": "compound", "single_side": 0, "equipment": "other", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 2, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "broad-jump", "name": "Broad Jump", "description": "Jump forward for maximum horizontal distance from a standing start, landing under control.", "tags": ["agility", "strength"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 2, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "icky-shuffle", "name": "Icky Shuffle (Ladder)", "description": "Two-foot-in, one-foot-out ladder pattern for fast, coordinated footwork.", "tags": ["agility"], "movement_type": "compound", "single_side": 0, "equipment": "other", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 2, "hamstrings": 0, "glutes": 0, "calves": 2, "support": 1, "active": 1}, {"id": "burpee", "name": "Burpee", "description": "Drop to a push-up, kick back to plank, then jump up explosively - full-body conditioning.", "tags": ["agility", "strength", "cardio"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 1, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 1, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "clean-and-press", "name": "Clean and Press", "description": "Pull a barbell from the floor to the shoulders, then press it overhead.", "tags": ["strength", "agility"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 1, "shoulders": 1, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 2, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "thruster", "name": "Thruster", "description": "Front squat that flows directly into an overhead press as you stand.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "power-snatch", "name": "Power Snatch", "description": "Explosively pull a barbell from the floor to overhead in one continuous motion.", "tags": ["strength", "agility"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 1, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 2, "hamstrings": 2, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "turkish-get-up", "name": "Turkish Get-Up", "description": "From lying down to standing while holding a weight locked out overhead, step by step.", "tags": ["stability", "strength"], "movement_type": "compound", "single_side": 1, "equipment": "kettlebell", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 2, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "zercher-squat", "name": "Zercher Squat", "description": "Cradle a barbell in the crooks of the elbows and squat down, keeping the torso upright.", "tags": ["strength", "stability"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "landmine-press", "name": "Landmine Press", "description": "Press one end of a barbell, wedged in a corner or landmine attachment, up and away from the shoulder.", "tags": ["strength"], "movement_type": "compound", "single_side": 1, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "chest-supported-row", "name": "Chest-Supported Row", "description": "Lying face-down on an inclined bench, row dumbbells up toward the hips, keeping the chest pinned to the pad.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "dumbbell", "chest": 0, "back": 1, "shoulders": 0, "biceps": 2, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "zottman-curl", "name": "Zottman Curl", "description": "Curl a dumbbell with palms up, then rotate the wrists and lower it with palms facing down.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 1, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "barbell-shrug", "name": "Barbell Shrug", "description": "Holding a loaded barbell at arm's length, elevate the shoulders straight up and lower with control.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 1, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "lateral-lunge", "name": "Lateral Lunge", "description": "Step out to the side and sit back into that hip while the other leg stays straight, then push back to center.", "tags": ["strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 2, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "nordic-hamstring-curl", "name": "Nordic Hamstring Curl", "description": "Kneeling with the ankles anchored, lower the torso forward as slowly as possible using the hamstrings, then push back up.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 1, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "lopsided-deadlift", "name": "Lopsided Deadlift", "description": "Hold one end of a barbell with weight loaded only on the far end, and deadlift it up while resisting the pull to one side.", "tags": ["stability", "strength"], "movement_type": "compound", "single_side": 1, "equipment": "barbell", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 2, "abs": 2, "quads": 2, "hamstrings": 1, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "single-leg-glute-bridge", "name": "Single-Leg Glute Bridge", "description": "Bridge the hips up using one leg at a time, keeping the resting leg extended in the air.", "tags": ["stability", "strength"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 2, "glutes": 1, "calves": 0, "support": 1, "active": 1}, {"id": "pallof-press", "name": "Pallof Press", "description": "Standing sideways to a low cable, press the handle straight out from the chest and resist the pull rotating your torso.", "tags": ["stability"], "movement_type": "isolated", "single_side": 1, "equipment": "cable", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "bird-dog", "name": "Bird Dog", "description": "From all fours, extend the opposite arm and leg at the same time while keeping the spine neutral, then switch sides.", "tags": ["stability", "mobility"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "side-plank", "name": "Side Plank", "description": "Balance on one forearm and the side of one foot, keeping the body in a straight line with the hips lifted.", "tags": ["stability"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "suitcase-carry", "name": "Suitcase Carry", "description": "Walk for distance or time holding a single heavy dumbbell or kettlebell at your side, resisting the urge to lean.", "tags": ["stability", "strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 2, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "single-arm-overhead-carry", "name": "Single-Arm Overhead Carry", "description": "Walk for distance or time holding a dumbbell or kettlebell locked out overhead on one side.", "tags": ["stability", "strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 2, "abs": 2, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "copenhagen-plank", "name": "Copenhagen Plank", "description": "Side plank with the top leg resting on a bench, targeting the inner-thigh and hip stabilizers of the bottom leg.", "tags": ["stability", "mobility"], "movement_type": "isolated", "single_side": 1, "equipment": "other", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 2, "hamstrings": 2, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "single-leg-step-down", "name": "Single-Leg Step-Down", "description": "Standing on a bench or box on one leg, slowly lower the other foot to tap the floor and drive back up.", "tags": ["stability", "strength"], "movement_type": "compound", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "kettlebell-windmill", "name": "Kettlebell Windmill", "description": "Press a kettlebell overhead, then hinge sideways at the hips toward the opposite foot while keeping the arm locked out.", "tags": ["stability", "mobility"], "movement_type": "compound", "single_side": 1, "equipment": "kettlebell", "chest": 0, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 2, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "renegade-row", "name": "Renegade Row", "description": "From a push-up position with hands on dumbbells, row one dumbbell to the hip while balancing on the other arm, alternating sides.", "tags": ["stability", "strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 2, "back": 1, "shoulders": 0, "biceps": 2, "triceps": 0, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "landmine-rotation", "name": "Landmine Rotation", "description": "Hold the loaded end of a barbell, anchored in a corner or landmine attachment, at chest height and rotate it side to side using the core.", "tags": ["stability", "mobility"], "movement_type": "isolated", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "worlds-greatest-stretch", "name": "World's Greatest Stretch", "description": "From a deep lunge, drop the back knee down and rotate the torso open toward the front leg, reaching an arm to the ceiling.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 1, "hamstrings": 2, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "cat-cow", "name": "Cat-Cow", "description": "On hands and knees, alternate arching the spine up toward the ceiling and dropping it down, moving through the whole back.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 1, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "thoracic-rotation", "name": "Thoracic Rotation (Open Book)", "description": "Lying on your side with knees bent, rotate the top arm and chest open toward the floor behind you, following it with your eyes.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 1, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "hip-90-90-switch", "name": "90/90 Hip Switch", "description": "Seated with both legs bent at 90 degrees, rotate the knees from one side to the other, keeping the torso tall.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 2, "glutes": 1, "calves": 0, "support": 0, "active": 1}, {"id": "deep-squat-hold", "name": "Deep Squat Hold", "description": "Sink into the bottom of a bodyweight squat and hold, using the elbows to gently press the knees out.", "tags": ["mobility", "stability"], "movement_type": "isolated", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 2, "support": 1, "active": 1}, {"id": "shoulder-dislocates", "name": "Shoulder Dislocates", "description": "Holding a band or pole with a wide grip, raise it overhead and behind the body, then return to the front.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 0, "equipment": "band", "chest": 0, "back": 2, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "hip-cars", "name": "Hip CARs", "description": "Standing and holding support, lift one knee up and slowly circle it through the full range of the hip joint.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 2, "hamstrings": 2, "glutes": 1, "calves": 0, "support": 1, "active": 1}, {"id": "ankle-mobility-drill", "name": "Ankle Mobility Drill", "description": "In a half-kneeling position, drive the front knee forward over the toes without the heel lifting, loosening the ankle.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 2, "hamstrings": 0, "glutes": 0, "calves": 1, "support": 0, "active": 1}, {"id": "walking-knee-hug", "name": "Walking Knee Hug", "description": "Walking forward, pull one knee up toward the chest with both hands, then step through and repeat on the other side.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 2, "glutes": 1, "calves": 0, "support": 0, "active": 1}, {"id": "scorpion-stretch", "name": "Scorpion Stretch", "description": "Lying face down with arms out, lift one leg and rotate it across the body toward the opposite hand.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 1, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "band-pull-apart", "name": "Band Pull-Apart", "description": "Holding a resistance band with arms extended in front, pull it apart by squeezing the shoulder blades together.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 0, "equipment": "band", "chest": 0, "back": 2, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "wall-slides", "name": "Wall Slides", "description": "Back against a wall with arms in a goalpost position, slide them overhead while keeping contact with the wall.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 2, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "cossack-squat", "name": "Cossack Squat", "description": "From a wide stance, shift the weight into one bent leg while the other stays straight, then push back to center.", "tags": ["mobility", "strength"], "movement_type": "compound", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 2, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "jumping-jacks", "name": "Jumping Jacks", "description": "Jump the feet out while raising the arms overhead, then jump back to a standing start, repeating at pace.", "tags": ["cardio"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "high-knees", "name": "High Knees", "description": "Run in place, driving the knees up toward the chest as quickly as possible.", "tags": ["cardio"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 1, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "butt-kickers", "name": "Butt Kickers", "description": "Jog in place, kicking the heels back to touch the glutes with each stride.", "tags": ["cardio"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 2, "hamstrings": 1, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "shadow-boxing", "name": "Shadow Boxing", "description": "Throw continuous punch combinations against an imaginary opponent, staying light on the feet.", "tags": ["cardio"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "stair-sprints", "name": "Stair Sprints", "description": "Sprint up a flight of stairs at speed, then walk down to recover and repeat.", "tags": ["cardio", "agility"], "movement_type": "compound", "single_side": 0, "equipment": "other", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 2, "glutes": 0, "calves": 2, "support": 1, "active": 1}, {"id": "jump-rope-double-unders", "name": "Jump Rope Double-Unders", "description": "Jump rope with the rope passing under the feet twice per jump, requiring faster wrist speed and a higher hop.", "tags": ["cardio", "agility"], "movement_type": "compound", "single_side": 0, "equipment": "other", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 2, "hamstrings": 0, "glutes": 0, "calves": 1, "support": 1, "active": 1}, {"id": "jump-squat", "name": "Jump Squat", "description": "Squat down and explode upward into a jump, landing softly back into the squat.", "tags": ["cardio", "strength"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 2, "support": 1, "active": 1}, {"id": "bear-crawl", "name": "Bear Crawl", "description": "On hands and feet with hips low, crawl forward moving opposite hand and foot together.", "tags": ["cardio", "stability"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 2, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "kettlebell-snatch", "name": "Kettlebell Snatch", "description": "In one motion, pull a kettlebell from between the legs to locked out overhead, punching the hand through at the top.", "tags": ["cardio", "strength"], "movement_type": "compound", "single_side": 1, "equipment": "kettlebell", "chest": 0, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 1, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "sprawl", "name": "Sprawl", "description": "From standing, drop the hips down and kick the feet back into a plank, then hop the feet back in and stand tall.", "tags": ["cardio", "agility"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 2, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 1, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "jumping-lunge", "name": "Jumping Lunge", "description": "From a lunge position, jump and switch legs in the air, landing in a lunge on the opposite side.", "tags": ["cardio", "agility"], "movement_type": "compound", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 2, "glutes": 2, "calves": 0, "support": 1, "active": 1}];
-// In the client build every lift starts active - the machine and cable
-// exclusions in the starter library reflect one particular gym, not theirs.
-const SEED_LIFTS = RAW_SEED_LIFTS.map(l => CLIENT_MODE ? Object.assign({}, l, {active:1}) : l);
+// ---------- the trainer's exercise list ----------
+// Written by tools/publish.py. Don't edit by hand and don't git revert it: phones
+// ignore a list with a lower rev. RAW_SEED_LIFTS above is what first shipped.
+/*PUBLISHED-START*/
+const PUBLISHED = {"rev":1,"publishedAt":"2026-12-26","lifts":[
+{"id":"barbell-bench-press","name":"Barbell Bench Press","description":"Lie on a flat bench, lower the bar to mid-chest, press up to lockout.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":1,"back":0,"shoulders":2,"biceps":0,"triceps":2,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"incline-barbell-bench-press","name":"Incline Barbell Bench Press","description":"Bench set to ~30-45 degrees, lower bar to upper chest, press up.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":1,"back":0,"shoulders":2,"biceps":0,"triceps":2,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"decline-barbell-bench-press","name":"Decline Barbell Bench Press","description":"Bench declined, lower bar to lower chest, press to lockout.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":1,"back":0,"shoulders":0,"biceps":0,"triceps":2,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"dumbbell-bench-press","name":"Dumbbell Bench Press","description":"Press two dumbbells from chest level to full extension, lying on a flat bench.","tags":["strength"],"movement_type":"compound","single_side":1,"equipment":"dumbbell","chest":1,"back":0,"shoulders":2,"biceps":0,"triceps":2,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"incline-dumbbell-press","name":"Incline Dumbbell Press","description":"Press dumbbells from shoulder level to overhead on an inclined bench.","tags":["strength"],"movement_type":"compound","single_side":1,"equipment":"dumbbell","chest":1,"back":0,"shoulders":2,"biceps":0,"triceps":2,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"dumbbell-flye","name":"Dumbbell Flye","description":"Lying on a flat bench, sweep dumbbells out and up in an arc with slightly bent elbows.","tags":["strength"],"movement_type":"isolated","single_side":1,"equipment":"dumbbell","chest":1,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"incline-dumbbell-flye","name":"Incline Dumbbell Flye","description":"Same arcing motion as a flat flye, performed on an inclined bench to target upper chest.","tags":["strength"],"movement_type":"isolated","single_side":1,"equipment":"dumbbell","chest":1,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"cable-crossover","name":"Cable Crossover","description":"Standing between two cable towers, pull handles down and together in front of the body.","tags":["strength"],"movement_type":"isolated","single_side":1,"equipment":"cable","chest":1,"back":0,"shoulders":2,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"push-up","name":"Push-Up","description":"Bodyweight press from a plank position, lowering the chest to the floor and pushing back up.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"bodyweight","chest":1,"back":0,"shoulders":2,"biceps":0,"triceps":2,"forearms":0,"abs":2,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"chest-dip","name":"Chest Dip","description":"On parallel bars, lean forward and lower the body, driving mainly through the chest.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"bodyweight","chest":1,"back":0,"shoulders":2,"biceps":0,"triceps":2,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"machine-chest-press","name":"Machine Chest Press","description":"Seated machine press, pushing handles forward from chest level to full extension.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"machine","chest":1,"back":0,"shoulders":2,"biceps":0,"triceps":2,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"pec-deck","name":"Pec Deck","description":"Seated machine, bring padded arms together in front of the chest in a hugging motion.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"machine","chest":1,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"deadlift","name":"Deadlift","description":"Hinge at the hips to lift a loaded barbell from the floor to standing, keeping the back flat.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":0,"back":1,"shoulders":0,"biceps":0,"triceps":0,"forearms":2,"abs":0,"quads":0,"hamstrings":1,"glutes":2,"calves":0,"support":1},
+{"id":"sumo-deadlift","name":"Sumo Deadlift","description":"Wide-stance deadlift variation that shifts more load to the hips and inner thighs.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":0,"back":2,"shoulders":0,"biceps":0,"triceps":0,"forearms":2,"abs":0,"quads":0,"hamstrings":1,"glutes":1,"calves":0,"support":1},
+{"id":"barbell-row","name":"Barbell Row","description":"Hinged over, row a loaded barbell to the lower chest/upper abdomen, squeezing the back.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":0,"back":1,"shoulders":0,"biceps":2,"triceps":0,"forearms":2,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"pendlay-row","name":"Pendlay Row","description":"Strict, dead-stop barbell row performed from the floor each rep for a strict back contraction.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":0,"back":1,"shoulders":0,"biceps":2,"triceps":0,"forearms":2,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"single-arm-dumbbell-row","name":"Single-Arm Dumbbell Row","description":"One knee and hand on a bench, row a dumbbell to the hip with the free arm.","tags":["strength"],"movement_type":"compound","single_side":1,"equipment":"dumbbell","chest":0,"back":1,"shoulders":0,"biceps":2,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"pull-up","name":"Pull-Up","description":"Hang from a bar with an overhand grip and pull the chin above the bar.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"bodyweight","chest":0,"back":1,"shoulders":0,"biceps":2,"triceps":0,"forearms":2,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"chin-up","name":"Chin-Up","description":"Underhand-grip pull-up, pulling the chin above the bar with more bicep involvement.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"bodyweight","chest":0,"back":1,"shoulders":0,"biceps":1,"triceps":0,"forearms":2,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"lat-pulldown","name":"Lat Pulldown","description":"Seated, pull a cable bar down to the upper chest, leading with the elbows.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"cable","chest":0,"back":1,"shoulders":0,"biceps":2,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"seated-cable-row","name":"Seated Cable Row","description":"Seated, pull a cable handle to the torso while keeping the back upright.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"cable","chest":0,"back":1,"shoulders":0,"biceps":2,"triceps":0,"forearms":2,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"t-bar-row","name":"T-Bar Row","description":"Wedge one end of a barbell in a corner or landmine attachment, straddle it, and row the loaded end to the chest.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":0,"back":1,"shoulders":0,"biceps":2,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"straight-arm-pulldown","name":"Straight-Arm Pulldown","description":"Standing at a cable, pull a straight bar down to the thighs with arms kept straight.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"cable","chest":0,"back":1,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"face-pull","name":"Face Pull","description":"Pull a rope cable attachment toward the face, elbows high, to target rear delts and upper back.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"cable","chest":0,"back":1,"shoulders":1,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"rack-pull","name":"Rack Pull","description":"Partial deadlift from knee height, emphasizing the upper back and lockout strength.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":0,"back":1,"shoulders":0,"biceps":0,"triceps":0,"forearms":2,"abs":0,"quads":0,"hamstrings":2,"glutes":0,"calves":0,"support":1},
+{"id":"overhead-press","name":"Barbell Overhead Press","description":"Standing, press a loaded barbell from shoulder height to full overhead lockout.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":0,"back":0,"shoulders":1,"biceps":0,"triceps":2,"forearms":0,"abs":2,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"dumbbell-shoulder-press","name":"Dumbbell Shoulder Press","description":"Press two dumbbells from shoulder height to overhead, seated or standing.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"dumbbell","chest":0,"back":0,"shoulders":1,"biceps":0,"triceps":2,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"arnold-press","name":"Arnold Press","description":"Dumbbell press that rotates from a palms-in start to a palms-out lockout overhead.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"dumbbell","chest":0,"back":0,"shoulders":1,"biceps":0,"triceps":2,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"lateral-raise","name":"Dumbbell Lateral Raise","description":"Raise dumbbells out to the sides until arms are roughly parallel to the floor.","tags":["strength"],"movement_type":"isolated","single_side":1,"equipment":"dumbbell","chest":0,"back":0,"shoulders":1,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"front-raise","name":"Dumbbell Front Raise","description":"Raise a dumbbell or dumbbells straight out in front to shoulder height.","tags":["strength"],"movement_type":"isolated","single_side":1,"equipment":"dumbbell","chest":0,"back":0,"shoulders":1,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"rear-delt-flye","name":"Rear Delt Flye","description":"Bent-over raise of dumbbells out to the sides, targeting the rear shoulder.","tags":["strength"],"movement_type":"isolated","single_side":1,"equipment":"dumbbell","chest":0,"back":2,"shoulders":1,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"high-pull","name":"High Pull","description":"Explosively pull a barbell from the thighs up to chest height, leading with the elbows and driving through the hips.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":0,"back":1,"shoulders":1,"biceps":0,"triceps":0,"forearms":2,"abs":0,"quads":0,"hamstrings":2,"glutes":0,"calves":0,"support":1},
+{"id":"machine-shoulder-press","name":"Machine Shoulder Press","description":"Seated machine press, pushing handles overhead from shoulder height.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"machine","chest":0,"back":0,"shoulders":1,"biceps":0,"triceps":2,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"cable-lateral-raise","name":"Cable Lateral Raise","description":"Single-arm cable raise out to the side for constant tension on the side delt.","tags":["strength"],"movement_type":"isolated","single_side":1,"equipment":"cable","chest":0,"back":0,"shoulders":1,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"barbell-curl","name":"Barbell Curl","description":"Standing, curl a barbell from thighs to shoulders, keeping elbows fixed.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"barbell","chest":0,"back":0,"shoulders":0,"biceps":1,"triceps":0,"forearms":2,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"dumbbell-curl","name":"Dumbbell Curl","description":"Standing or seated, curl dumbbells from thighs to shoulders, alternating or together.","tags":["strength"],"movement_type":"isolated","single_side":1,"equipment":"dumbbell","chest":0,"back":0,"shoulders":0,"biceps":1,"triceps":0,"forearms":2,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"hammer-curl","name":"Hammer Curl","description":"Dumbbell curl performed with a neutral, palms-facing-in grip throughout.","tags":["strength"],"movement_type":"isolated","single_side":1,"equipment":"dumbbell","chest":0,"back":0,"shoulders":0,"biceps":1,"triceps":0,"forearms":2,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"preacher-curl","name":"Preacher Curl","description":"Curl a barbell or dumbbell with arms braced on an angled pad to isolate the biceps.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"barbell","chest":0,"back":0,"shoulders":0,"biceps":1,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"concentration-curl","name":"Concentration Curl","description":"Seated, brace the elbow against the inner thigh and curl a single dumbbell.","tags":["strength"],"movement_type":"isolated","single_side":1,"equipment":"dumbbell","chest":0,"back":0,"shoulders":0,"biceps":1,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"cable-curl","name":"Cable Curl","description":"Standing at a low cable pulley, curl a bar or handle up toward the shoulders.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"cable","chest":0,"back":0,"shoulders":0,"biceps":1,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"incline-dumbbell-curl","name":"Incline Dumbbell Curl","description":"Seated back on an inclined bench, curl dumbbells with the arms hanging behind the torso.","tags":["strength"],"movement_type":"isolated","single_side":1,"equipment":"dumbbell","chest":0,"back":0,"shoulders":0,"biceps":1,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"close-grip-bench-press","name":"Close-Grip Bench Press","description":"Bench press with hands shoulder-width or closer to emphasize the triceps.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":2,"back":0,"shoulders":2,"biceps":0,"triceps":1,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"tricep-pushdown","name":"Tricep Pushdown","description":"Standing at a high cable, push a bar or rope down to full elbow extension.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"cable","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":1,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"overhead-tricep-extension","name":"Overhead Tricep Extension","description":"Extend a dumbbell or cable overhead from behind the head to full lockout.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"dumbbell","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":1,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"skull-crusher","name":"Skull Crusher","description":"Lying on a bench, lower a barbell or EZ-bar to the forehead and extend back up.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"barbell","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":1,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"dumbbell-kickback","name":"Dumbbell Kickback","description":"Hinged over, extend a dumbbell straight back until the arm is locked out.","tags":["strength"],"movement_type":"isolated","single_side":1,"equipment":"dumbbell","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":1,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"tricep-dip","name":"Tricep Dip","description":"Bench or bar dip performed upright to emphasize the triceps over the chest.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"bodyweight","chest":2,"back":0,"shoulders":2,"biceps":0,"triceps":1,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"diamond-push-up","name":"Diamond Push-Up","description":"Push-up with hands close together forming a diamond shape to bias the triceps.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"bodyweight","chest":2,"back":0,"shoulders":2,"biceps":0,"triceps":1,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"wrist-curl","name":"Wrist Curl","description":"Seated, forearms on thighs or a bench, curl a barbell up using only the wrists.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"barbell","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":1,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"reverse-wrist-curl","name":"Reverse Wrist Curl","description":"Same setup as a wrist curl, performed with palms facing down to hit the extensors.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"barbell","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":1,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"farmers-carry","name":"Farmer's Carry","description":"Walk for distance or time while holding a heavy dumbbell or kettlebell in each hand.","tags":["stability","strength"],"movement_type":"compound","single_side":0,"equipment":"dumbbell","chest":0,"back":2,"shoulders":0,"biceps":0,"triceps":0,"forearms":1,"abs":2,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"reverse-curl","name":"Reverse Curl","description":"Barbell curl performed with an overhand grip to target the forearms and brachialis.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"barbell","chest":0,"back":0,"shoulders":0,"biceps":2,"triceps":0,"forearms":1,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"plank","name":"Plank","description":"Hold a straight-body position on forearms and toes, bracing the core.","tags":["stability","strength"],"movement_type":"isolated","single_side":0,"equipment":"bodyweight","chest":0,"back":2,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":1,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"hanging-leg-raise","name":"Hanging Leg Raise","description":"Hang from a bar and raise the legs to hip height or higher, controlling the descent.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":2,"abs":1,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"cable-crunch","name":"Cable Crunch","description":"Kneeling at a high cable, crunch down by flexing the spine against resistance.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"cable","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":1,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"ab-wheel-rollout","name":"Ab Wheel Rollout","description":"Kneeling, roll a wheel forward and back while keeping the core braced.","tags":["stability","strength"],"movement_type":"compound","single_side":0,"equipment":"other","chest":0,"back":2,"shoulders":2,"biceps":0,"triceps":0,"forearms":0,"abs":1,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"russian-twist","name":"Russian Twist","description":"Seated, lean back slightly and rotate the torso side to side, optionally holding weight.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":1,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"sit-up","name":"Sit-Up","description":"Lying on the back, curl the torso up to a seated position and lower back down.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":1,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"bicycle-crunch","name":"Bicycle Crunch","description":"Lying on the back, alternate bringing opposite elbow to knee in a pedaling motion.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":1,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"mountain-climber","name":"Mountain Climber","description":"From a plank, drive knees alternately toward the chest at pace.","tags":["agility","cardio"],"movement_type":"compound","single_side":0,"equipment":"bodyweight","chest":0,"back":0,"shoulders":2,"biceps":0,"triceps":0,"forearms":0,"abs":1,"quads":2,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"leg-raise","name":"Lying Leg Raise","description":"Lying flat, raise straight legs to vertical and lower with control.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":1,"quads":2,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"back-squat","name":"Barbell Back Squat","description":"Bar on the upper back, squat down until thighs are at least parallel, then stand.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":1,"hamstrings":2,"glutes":2,"calves":0,"support":1},
+{"id":"front-squat","name":"Barbell Front Squat","description":"Bar racked on the front shoulders, squat down keeping the torso upright.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":2,"quads":1,"hamstrings":0,"glutes":2,"calves":0,"support":1},
+{"id":"leg-press","name":"Leg Press","description":"Seated on a sled machine, press a loaded platform away using the legs.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"machine","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":1,"hamstrings":2,"glutes":2,"calves":0,"support":0},
+{"id":"leg-extension","name":"Leg Extension","description":"Seated machine, extend the knees to lift a padded lever, isolating the quads.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"machine","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":1,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"walking-lunge","name":"Walking Lunge","description":"Step forward into a lunge, alternating legs while moving across the floor.","tags":["strength"],"movement_type":"compound","single_side":1,"equipment":"dumbbell","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":1,"hamstrings":2,"glutes":2,"calves":0,"support":1},
+{"id":"bulgarian-split-squat","name":"Bulgarian Split Squat","description":"Rear foot elevated on a bench, squat down on the front leg.","tags":["strength"],"movement_type":"compound","single_side":1,"equipment":"dumbbell","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":1,"hamstrings":0,"glutes":2,"calves":0,"support":1},
+{"id":"goblet-squat","name":"Goblet Squat","description":"Hold a dumbbell or kettlebell at the chest and squat down between the legs.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"dumbbell","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":1,"hamstrings":0,"glutes":2,"calves":0,"support":1},
+{"id":"step-up","name":"Step-Up","description":"Step up onto a bench or box leading with one leg, then step back down.","tags":["strength"],"movement_type":"compound","single_side":1,"equipment":"dumbbell","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":1,"hamstrings":0,"glutes":2,"calves":0,"support":1},
+{"id":"hack-squat","name":"Hack Squat","description":"Machine squat performed on an angled sled, targeting the quads with back support.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"machine","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":1,"hamstrings":0,"glutes":2,"calves":0,"support":0},
+{"id":"romanian-deadlift","name":"Romanian Deadlift","description":"Hinge at the hips with a slight knee bend, lowering a barbell along the legs.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":0,"back":2,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":1,"glutes":2,"calves":0,"support":1},
+{"id":"lying-leg-curl","name":"Lying Leg Curl","description":"Lying face down on a machine, curl the heels toward the glutes against resistance.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"machine","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":1,"glutes":0,"calves":0,"support":0},
+{"id":"seated-leg-curl","name":"Seated Leg Curl","description":"Seated machine, curl the lower legs down and back against a padded lever.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"machine","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":1,"glutes":0,"calves":0,"support":0},
+{"id":"good-morning","name":"Good Morning","description":"Bar on the back, hinge forward at the hips keeping legs mostly straight, then return.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":0,"back":2,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":1,"glutes":2,"calves":0,"support":1},
+{"id":"kettlebell-swing","name":"Kettlebell Swing","description":"Hip-hinge swing of a kettlebell from between the legs to chest height using hip drive.","tags":["agility","strength","cardio"],"movement_type":"compound","single_side":0,"equipment":"kettlebell","chest":0,"back":2,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":2,"quads":0,"hamstrings":1,"glutes":1,"calves":0,"support":1},
+{"id":"glute-ham-raise","name":"Glute-Ham Raise","description":"Anchored at the ankles, lower the torso forward and curl back up using the hamstrings.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"other","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":1,"glutes":2,"calves":0,"support":1},
+{"id":"single-leg-rdl","name":"Single-Leg Romanian Deadlift","description":"Balance on one leg and hinge forward, lowering a dumbbell while the other leg extends back.","tags":["stability","strength"],"movement_type":"compound","single_side":1,"equipment":"dumbbell","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":2,"quads":0,"hamstrings":1,"glutes":2,"calves":0,"support":1},
+{"id":"hip-thrust","name":"Barbell Hip Thrust","description":"Upper back on a bench, drive the hips up under a loaded barbell.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":2,"glutes":1,"calves":0,"support":0},
+{"id":"glute-bridge","name":"Glute Bridge","description":"Lying on the floor, drive the hips up by squeezing the glutes, then lower.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":2,"glutes":1,"calves":0,"support":0},
+{"id":"cable-kickback","name":"Cable Glute Kickback","description":"Ankle cuff attached to a low cable, kick the leg back and up against resistance.","tags":["strength"],"movement_type":"isolated","single_side":1,"equipment":"cable","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":2,"glutes":1,"calves":0,"support":0},
+{"id":"glute-bridge-machine","name":"Machine Glute Bridge","description":"Seated/lying machine variation of the hip thrust with fixed range of motion.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"machine","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":2,"glutes":1,"calves":0,"support":0},
+{"id":"clamshell","name":"Clamshell","description":"Lying on the side with knees bent, open the top knee against a band for glute activation.","tags":["stability","mobility"],"movement_type":"isolated","single_side":1,"equipment":"band","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":1,"calves":0,"support":0},
+{"id":"standing-calf-raise","name":"Standing Calf Raise","description":"Standing on a raised platform, rise onto the toes and lower with control.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"machine","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":1,"support":0},
+{"id":"seated-calf-raise","name":"Seated Calf Raise","description":"Seated machine with weight on the knees, raise the heels by extending the ankles.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"machine","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":1,"support":0},
+{"id":"donkey-calf-raise","name":"Donkey Calf Raise","description":"Hinged forward at the hips, raise the heels using a machine or partner load on the hips.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"machine","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":1,"support":0},
+{"id":"single-leg-calf-raise","name":"Single-Leg Calf Raise","description":"Standing on one foot, often on a step, raise and lower the heel through a full range.","tags":["strength","stability"],"movement_type":"isolated","single_side":1,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":1,"support":0},
+{"id":"lateral-shuffle","name":"Lateral Shuffle","description":"Stay low and shuffle sideways between two points, staying light on the feet.","tags":["agility"],"movement_type":"compound","single_side":0,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":2,"hamstrings":0,"glutes":2,"calves":0,"support":1},
+{"id":"box-jump","name":"Box Jump","description":"Explosively jump from the ground onto a raised box, landing softly.","tags":["agility","strength"],"movement_type":"compound","single_side":0,"equipment":"other","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":1,"hamstrings":0,"glutes":2,"calves":2,"support":1},
+{"id":"jump-rope","name":"Jump Rope","description":"Continuous rope jumping for footwork, timing, and calf/cardio endurance.","tags":["agility","cardio"],"movement_type":"compound","single_side":0,"equipment":"other","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":2,"quads":0,"hamstrings":0,"glutes":0,"calves":1,"support":1},
+{"id":"ladder-drills","name":"Agility Ladder Drills","description":"Quick, patterned footwork through a flat agility ladder on the ground.","tags":["agility"],"movement_type":"compound","single_side":0,"equipment":"other","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":2,"hamstrings":0,"glutes":0,"calves":2,"support":1},
+{"id":"cone-drills","name":"Cone Drills","description":"Sprint and change direction sharply around a set of cones.","tags":["agility"],"movement_type":"compound","single_side":0,"equipment":"other","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":1,"hamstrings":2,"glutes":2,"calves":0,"support":1},
+{"id":"broad-jump","name":"Broad Jump","description":"Jump forward for maximum horizontal distance from a standing start, landing under control.","tags":["agility","strength"],"movement_type":"compound","single_side":0,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":1,"hamstrings":2,"glutes":2,"calves":0,"support":1},
+{"id":"icky-shuffle","name":"Icky Shuffle (Ladder)","description":"Two-foot-in, one-foot-out ladder pattern for fast, coordinated footwork.","tags":["agility"],"movement_type":"compound","single_side":0,"equipment":"other","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":2,"hamstrings":0,"glutes":0,"calves":2,"support":1},
+{"id":"burpee","name":"Burpee","description":"Drop to a push-up, kick back to plank, then jump up explosively - full-body conditioning.","tags":["agility","strength","cardio"],"movement_type":"compound","single_side":0,"equipment":"bodyweight","chest":1,"back":0,"shoulders":2,"biceps":0,"triceps":0,"forearms":0,"abs":2,"quads":1,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"clean-and-press","name":"Clean and Press","description":"Pull a barbell from the floor to the shoulders, then press it overhead.","tags":["strength","agility"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":0,"back":1,"shoulders":1,"biceps":0,"triceps":2,"forearms":0,"abs":0,"quads":2,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"thruster","name":"Thruster","description":"Front squat that flows directly into an overhead press as you stand.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":0,"back":0,"shoulders":1,"biceps":0,"triceps":2,"forearms":0,"abs":0,"quads":1,"hamstrings":0,"glutes":2,"calves":0,"support":1},
+{"id":"power-snatch","name":"Power Snatch","description":"Explosively pull a barbell from the floor to overhead in one continuous motion.","tags":["strength","agility"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":0,"back":1,"shoulders":1,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":2,"hamstrings":2,"glutes":0,"calves":0,"support":1},
+{"id":"turkish-get-up","name":"Turkish Get-Up","description":"From lying down to standing while holding a weight locked out overhead, step by step.","tags":["stability","strength"],"movement_type":"compound","single_side":1,"equipment":"kettlebell","chest":0,"back":0,"shoulders":1,"biceps":0,"triceps":0,"forearms":0,"abs":1,"quads":2,"hamstrings":0,"glutes":2,"calves":0,"support":1},
+{"id":"zercher-squat","name":"Zercher Squat","description":"Cradle a barbell in the crooks of the elbows and squat down, keeping the torso upright.","tags":["strength","stability"],"movement_type":"compound","single_side":0,"equipment":"barbell","chest":0,"back":2,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":2,"quads":1,"hamstrings":0,"glutes":2,"calves":0,"support":1},
+{"id":"landmine-press","name":"Landmine Press","description":"Press one end of a barbell, wedged in a corner or landmine attachment, up and away from the shoulder.","tags":["strength"],"movement_type":"compound","single_side":1,"equipment":"barbell","chest":0,"back":0,"shoulders":1,"biceps":0,"triceps":2,"forearms":0,"abs":2,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"chest-supported-row","name":"Chest-Supported Row","description":"Lying face-down on an inclined bench, row dumbbells up toward the hips, keeping the chest pinned to the pad.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"dumbbell","chest":0,"back":1,"shoulders":0,"biceps":2,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"zottman-curl","name":"Zottman Curl","description":"Curl a dumbbell with palms up, then rotate the wrists and lower it with palms facing down.","tags":["strength"],"movement_type":"isolated","single_side":1,"equipment":"dumbbell","chest":0,"back":0,"shoulders":0,"biceps":1,"triceps":0,"forearms":2,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"barbell-shrug","name":"Barbell Shrug","description":"Holding a loaded barbell at arm's length, elevate the shoulders straight up and lower with control.","tags":["strength"],"movement_type":"isolated","single_side":0,"equipment":"barbell","chest":0,"back":1,"shoulders":0,"biceps":0,"triceps":0,"forearms":2,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"lateral-lunge","name":"Lateral Lunge","description":"Step out to the side and sit back into that hip while the other leg stays straight, then push back to center.","tags":["strength"],"movement_type":"compound","single_side":1,"equipment":"dumbbell","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":1,"hamstrings":2,"glutes":2,"calves":0,"support":1},
+{"id":"nordic-hamstring-curl","name":"Nordic Hamstring Curl","description":"Kneeling with the ankles anchored, lower the torso forward as slowly as possible using the hamstrings, then push back up.","tags":["strength"],"movement_type":"compound","single_side":0,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":1,"glutes":2,"calves":0,"support":1},
+{"id":"lopsided-deadlift","name":"Lopsided Deadlift","description":"Hold one end of a barbell with weight loaded only on the far end, and deadlift it up while resisting the pull to one side.","tags":["stability","strength"],"movement_type":"compound","single_side":1,"equipment":"barbell","chest":0,"back":2,"shoulders":0,"biceps":0,"triceps":0,"forearms":2,"abs":2,"quads":2,"hamstrings":1,"glutes":2,"calves":0,"support":1},
+{"id":"single-leg-glute-bridge","name":"Single-Leg Glute Bridge","description":"Bridge the hips up using one leg at a time, keeping the resting leg extended in the air.","tags":["stability","strength"],"movement_type":"isolated","single_side":1,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":2,"quads":0,"hamstrings":2,"glutes":1,"calves":0,"support":1},
+{"id":"pallof-press","name":"Pallof Press","description":"Standing sideways to a low cable, press the handle straight out from the chest and resist the pull rotating your torso.","tags":["stability"],"movement_type":"isolated","single_side":1,"equipment":"cable","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":1,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"bird-dog","name":"Bird Dog","description":"From all fours, extend the opposite arm and leg at the same time while keeping the spine neutral, then switch sides.","tags":["stability","mobility"],"movement_type":"isolated","single_side":1,"equipment":"bodyweight","chest":0,"back":2,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":1,"quads":0,"hamstrings":0,"glutes":2,"calves":0,"support":1},
+{"id":"side-plank","name":"Side Plank","description":"Balance on one forearm and the side of one foot, keeping the body in a straight line with the hips lifted.","tags":["stability"],"movement_type":"isolated","single_side":1,"equipment":"bodyweight","chest":0,"back":0,"shoulders":2,"biceps":0,"triceps":0,"forearms":0,"abs":1,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"suitcase-carry","name":"Suitcase Carry","description":"Walk for distance or time holding a single heavy dumbbell or kettlebell at your side, resisting the urge to lean.","tags":["stability","strength"],"movement_type":"compound","single_side":1,"equipment":"dumbbell","chest":0,"back":2,"shoulders":0,"biceps":0,"triceps":0,"forearms":2,"abs":1,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"single-arm-overhead-carry","name":"Single-Arm Overhead Carry","description":"Walk for distance or time holding a dumbbell or kettlebell locked out overhead on one side.","tags":["stability","strength"],"movement_type":"compound","single_side":1,"equipment":"dumbbell","chest":0,"back":0,"shoulders":1,"biceps":0,"triceps":0,"forearms":2,"abs":2,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"copenhagen-plank","name":"Copenhagen Plank","description":"Side plank with the top leg resting on a bench, targeting the inner-thigh and hip stabilizers of the bottom leg.","tags":["stability","mobility"],"movement_type":"isolated","single_side":1,"equipment":"other","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":1,"quads":2,"hamstrings":2,"glutes":0,"calves":0,"support":1},
+{"id":"single-leg-step-down","name":"Single-Leg Step-Down","description":"Standing on a bench or box on one leg, slowly lower the other foot to tap the floor and drive back up.","tags":["stability","strength"],"movement_type":"compound","single_side":1,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":1,"hamstrings":0,"glutes":2,"calves":0,"support":1},
+{"id":"kettlebell-windmill","name":"Kettlebell Windmill","description":"Press a kettlebell overhead, then hinge sideways at the hips toward the opposite foot while keeping the arm locked out.","tags":["stability","mobility"],"movement_type":"compound","single_side":1,"equipment":"kettlebell","chest":0,"back":0,"shoulders":2,"biceps":0,"triceps":0,"forearms":0,"abs":1,"quads":0,"hamstrings":2,"glutes":0,"calves":0,"support":1},
+{"id":"renegade-row","name":"Renegade Row","description":"From a push-up position with hands on dumbbells, row one dumbbell to the hip while balancing on the other arm, alternating sides.","tags":["stability","strength"],"movement_type":"compound","single_side":1,"equipment":"dumbbell","chest":2,"back":1,"shoulders":0,"biceps":2,"triceps":0,"forearms":0,"abs":2,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"landmine-rotation","name":"Landmine Rotation","description":"Hold the loaded end of a barbell, anchored in a corner or landmine attachment, at chest height and rotate it side to side using the core.","tags":["stability","mobility"],"movement_type":"isolated","single_side":0,"equipment":"barbell","chest":0,"back":0,"shoulders":2,"biceps":0,"triceps":0,"forearms":0,"abs":1,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"worlds-greatest-stretch","name":"World's Greatest Stretch","description":"From a deep lunge, drop the back knee down and rotate the torso open toward the front leg, reaching an arm to the ceiling.","tags":["mobility"],"movement_type":"isolated","single_side":1,"equipment":"bodyweight","chest":0,"back":2,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":2,"quads":1,"hamstrings":2,"glutes":0,"calves":0,"support":1},
+{"id":"cat-cow","name":"Cat-Cow","description":"On hands and knees, alternate arching the spine up toward the ceiling and dropping it down, moving through the whole back.","tags":["mobility"],"movement_type":"isolated","single_side":0,"equipment":"bodyweight","chest":0,"back":1,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":2,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"thoracic-rotation","name":"Thoracic Rotation (Open Book)","description":"Lying on your side with knees bent, rotate the top arm and chest open toward the floor behind you, following it with your eyes.","tags":["mobility"],"movement_type":"isolated","single_side":1,"equipment":"bodyweight","chest":0,"back":1,"shoulders":2,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"hip-90-90-switch","name":"90/90 Hip Switch","description":"Seated with both legs bent at 90 degrees, rotate the knees from one side to the other, keeping the torso tall.","tags":["mobility"],"movement_type":"isolated","single_side":1,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":2,"glutes":1,"calves":0,"support":0},
+{"id":"deep-squat-hold","name":"Deep Squat Hold","description":"Sink into the bottom of a bodyweight squat and hold, using the elbows to gently press the knees out.","tags":["mobility","stability"],"movement_type":"isolated","single_side":0,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":1,"hamstrings":0,"glutes":2,"calves":2,"support":1},
+{"id":"shoulder-dislocates","name":"Shoulder Dislocates","description":"Holding a band or pole with a wide grip, raise it overhead and behind the body, then return to the front.","tags":["mobility"],"movement_type":"isolated","single_side":0,"equipment":"band","chest":0,"back":2,"shoulders":1,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"hip-cars","name":"Hip CARs","description":"Standing and holding support, lift one knee up and slowly circle it through the full range of the hip joint.","tags":["mobility"],"movement_type":"isolated","single_side":1,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":2,"hamstrings":2,"glutes":1,"calves":0,"support":1},
+{"id":"ankle-mobility-drill","name":"Ankle Mobility Drill","description":"In a half-kneeling position, drive the front knee forward over the toes without the heel lifting, loosening the ankle.","tags":["mobility"],"movement_type":"isolated","single_side":1,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":2,"hamstrings":0,"glutes":0,"calves":1,"support":0},
+{"id":"walking-knee-hug","name":"Walking Knee Hug","description":"Walking forward, pull one knee up toward the chest with both hands, then step through and repeat on the other side.","tags":["mobility"],"movement_type":"isolated","single_side":1,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":2,"glutes":1,"calves":0,"support":0},
+{"id":"scorpion-stretch","name":"Scorpion Stretch","description":"Lying face down with arms out, lift one leg and rotate it across the body toward the opposite hand.","tags":["mobility"],"movement_type":"isolated","single_side":1,"equipment":"bodyweight","chest":0,"back":1,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":2,"quads":0,"hamstrings":0,"glutes":2,"calves":0,"support":1},
+{"id":"band-pull-apart","name":"Band Pull-Apart","description":"Holding a resistance band with arms extended in front, pull it apart by squeezing the shoulder blades together.","tags":["mobility"],"movement_type":"isolated","single_side":0,"equipment":"band","chest":0,"back":2,"shoulders":1,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"wall-slides","name":"Wall Slides","description":"Back against a wall with arms in a goalpost position, slide them overhead while keeping contact with the wall.","tags":["mobility"],"movement_type":"isolated","single_side":0,"equipment":"bodyweight","chest":0,"back":2,"shoulders":1,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":0},
+{"id":"cossack-squat","name":"Cossack Squat","description":"From a wide stance, shift the weight into one bent leg while the other stays straight, then push back to center.","tags":["mobility","strength"],"movement_type":"compound","single_side":1,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":1,"hamstrings":2,"glutes":2,"calves":0,"support":1},
+{"id":"jumping-jacks","name":"Jumping Jacks","description":"Jump the feet out while raising the arms overhead, then jump back to a standing start, repeating at pace.","tags":["cardio"],"movement_type":"compound","single_side":0,"equipment":"bodyweight","chest":0,"back":0,"shoulders":2,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":1,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"high-knees","name":"High Knees","description":"Run in place, driving the knees up toward the chest as quickly as possible.","tags":["cardio"],"movement_type":"compound","single_side":0,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":2,"quads":1,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"butt-kickers","name":"Butt Kickers","description":"Jog in place, kicking the heels back to touch the glutes with each stride.","tags":["cardio"],"movement_type":"compound","single_side":0,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":2,"hamstrings":1,"glutes":0,"calves":0,"support":0},
+{"id":"shadow-boxing","name":"Shadow Boxing","description":"Throw continuous punch combinations against an imaginary opponent, staying light on the feet.","tags":["cardio"],"movement_type":"compound","single_side":0,"equipment":"bodyweight","chest":0,"back":0,"shoulders":1,"biceps":0,"triceps":2,"forearms":0,"abs":2,"quads":0,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"stair-sprints","name":"Stair Sprints","description":"Sprint up a flight of stairs at speed, then walk down to recover and repeat.","tags":["cardio","agility"],"movement_type":"compound","single_side":0,"equipment":"other","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":1,"hamstrings":2,"glutes":0,"calves":2,"support":1},
+{"id":"jump-rope-double-unders","name":"Jump Rope Double-Unders","description":"Jump rope with the rope passing under the feet twice per jump, requiring faster wrist speed and a higher hop.","tags":["cardio","agility"],"movement_type":"compound","single_side":0,"equipment":"other","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":2,"quads":2,"hamstrings":0,"glutes":0,"calves":1,"support":1},
+{"id":"jump-squat","name":"Jump Squat","description":"Squat down and explode upward into a jump, landing softly back into the squat.","tags":["cardio","strength"],"movement_type":"compound","single_side":0,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":1,"hamstrings":0,"glutes":2,"calves":2,"support":1},
+{"id":"bear-crawl","name":"Bear Crawl","description":"On hands and feet with hips low, crawl forward moving opposite hand and foot together.","tags":["cardio","stability"],"movement_type":"compound","single_side":0,"equipment":"bodyweight","chest":0,"back":0,"shoulders":2,"biceps":0,"triceps":0,"forearms":0,"abs":1,"quads":2,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"kettlebell-snatch","name":"Kettlebell Snatch","description":"In one motion, pull a kettlebell from between the legs to locked out overhead, punching the hand through at the top.","tags":["cardio","strength"],"movement_type":"compound","single_side":1,"equipment":"kettlebell","chest":0,"back":0,"shoulders":2,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":0,"hamstrings":1,"glutes":2,"calves":0,"support":1},
+{"id":"sprawl","name":"Sprawl","description":"From standing, drop the hips down and kick the feet back into a plank, then hop the feet back in and stand tall.","tags":["cardio","agility"],"movement_type":"compound","single_side":0,"equipment":"bodyweight","chest":2,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":2,"quads":1,"hamstrings":0,"glutes":0,"calves":0,"support":1},
+{"id":"jumping-lunge","name":"Jumping Lunge","description":"From a lunge position, jump and switch legs in the air, landing in a lunge on the opposite side.","tags":["cardio","agility"],"movement_type":"compound","single_side":1,"equipment":"bodyweight","chest":0,"back":0,"shoulders":0,"biceps":0,"triceps":0,"forearms":0,"abs":0,"quads":1,"hamstrings":2,"glutes":2,"calves":0,"support":1}
+]};
+/*PUBLISHED-END*/
+
+// Published lifts as this build stores them. The client marks them as the
+// trainer's (t). "active" is each person's own choice; the trainer build starts
+// from the gym defaults in the first list.
+const SEED_LIFTS = PUBLISHED.lifts.map(p => {
+  const l = JSON.parse(JSON.stringify(p));
+  if(CLIENT_MODE) return Object.assign(l, { t:1, active:1 });
+  const first = RAW_SEED_LIFTS.find(x => x.id === l.id);
+  l.active = first && first.active === 0 ? 0 : 1;
+  l.offered = l.retired ? 0 : 1;
+  delete l.retired;
+  return l;
+});
 
 // Pre-built workouts clients can copy and modify (lift ids from the library).
 const STARTER_WORKOUTS = [
@@ -284,7 +443,7 @@ const STARTER_WORKOUTS = [
 ];
 
 const CSV_COLUMNS = ["id","name","description","tags","movement_type","single_side","equipment",
-  ...MUSCLES, "support","active"];
+  ...MUSCLES, "support","active","offered"];
 
 // Station types for class/circuit workouts - a separate vocabulary from
 // WORKOUT_TYPES since splits like "Compound Legs" vs "Isolated Legs" are
@@ -311,7 +470,6 @@ const STATION_TYPE_KEYS = Object.keys(STATION_TYPES);
 // earlier version of the app it was saved under. Handles the
 // category -> tags migration specifically, plus general missing-field
 // safety so old or hand-edited data never crashes the app.
-let BACKFILLED_COUNT = 0;
 // Keys that must not be overwritten: their stored data is unreadable and could
 // not be copied aside.
 const lockedKeys = new Set();
@@ -372,10 +530,23 @@ function tryWrite(key, value){
   catch(e){ return false; }
 }
 function seedCopy(){ return JSON.parse(JSON.stringify(SEED_LIFTS)); }
-function storedSeedRev(){
-  const v = readStore(K_LIBRARY).value;
-  return v && typeof v.seedRev === "number" ? v.seedRev : 0;
+function normalizeLibrary(v){
+  const o = v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  const num = x => typeof x === "number" && x > 0 ? x : 0;
+  const map = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
+  const list = x => Array.isArray(x) ? x.filter(i => typeof i === "string") : [];
+  return { seedRev:num(o.seedRev), rev:num(o.rev), notSame:list(o.notSame), conflicts:list(o.conflicts),
+    base:map(o.base), exported:map(o.exported),
+    notice: o.notice && typeof o.notice === "object" ? o.notice : null };
 }
+function loadLibrary(){ return normalizeLibrary(readStore(K_LIBRARY).value); }
+function storedSeedRev(){ return loadLibrary().seedRev; }
+function writeSeedRev(){
+  const v = readStore(K_LIBRARY).value;
+  tryWrite(K_LIBRARY, Object.assign({}, v, { seedRev: SEED_REV }));
+}
+// True when this phone had no library yet, so there is nothing to announce.
+let FRESH_INSTALL = false;
 // Fixes to built-in lifts that devices already have. Each only applies while
 // the lift still looks the way it shipped, and never changes "active".
 function applySeedPatches(lifts, rev){
@@ -390,7 +561,7 @@ function applySeedPatches(lifts, rev){
 // lifts (added through the CSV, for example), A-Z.
 function allTags(){
   const extra = new Set();
-  state.lifts.forEach(l => (l.tags || []).forEach(t => { if(!TAGS.includes(t)) extra.add(t); }));
+  state.lifts.forEach(l => !l.retired && (l.tags || []).forEach(t => { if(!TAGS.includes(t)) extra.add(t); }));
   return TAGS.concat(Array.from(extra).sort());
 }
 function tagLabel(t){ return t.charAt(0).toUpperCase() + t.slice(1); }
@@ -428,21 +599,19 @@ function loadLifts(){
   const { raw, value } = readStore(K_LIFTS);
   if(raw === null){
     const fresh = seedCopy();
-    if(tryWrite(K_LIFTS, fresh)) tryWrite(K_LIBRARY, { seedRev: SEED_REV });
+    FRESH_INSTALL = true;
+    if(tryWrite(K_LIFTS, fresh)) writeSeedRev();
     return fresh;
   }
   if(!Array.isArray(value)){ keepDamaged(K_LIFTS, raw); return seedCopy(); }
   const good = value.filter(x => x && typeof x === "object" && !Array.isArray(x));
   if(good.length !== value.length) keepDamaged(K_LIFTS, raw);
-  // Backfill any lift that's in the current library but missing from this
-  // device, without touching the ones it has.
-  const merged = backfillSeed(repairIds(good.map(normalizeLift)));
+  // Published lifts this device doesn't have yet are added by syncLibrary().
   const rev = storedSeedRev();
-  const lifts = applySeedPatches(merged.lifts, rev);
-  if(merged.added) BACKFILLED_COUNT = merged.added;
+  const lifts = applySeedPatches(repairIds(good.map(normalizeLift)), rev);
   // Return what was read even if the write fails.
   const saved = JSON.stringify(lifts) === raw || tryWrite(K_LIFTS, lifts);
-  if(saved && rev < SEED_REV) tryWrite(K_LIBRARY, { seedRev: SEED_REV });
+  if(saved && rev < SEED_REV) writeSeedRev();
   return lifts;
 }
 function saveLifts(lifts){ return persist(K_LIFTS, lifts); }
@@ -578,6 +747,210 @@ function migrateSchema(){
 }
 migrateSchema();
 
+// ---------- matching names ----------
+// Compares names ignoring case, accents and punctuation. Letters of any script
+// count, unlike slugify().
+function normName(s){
+  return String(s).toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+const SHORT_WORDS = { db:"dumbbell", bb:"barbell", kb:"kettlebell", rdl:"romanian deadlift", flye:"fly", flyes:"fly" };
+const EQUIPMENT_WORDS = ["barbell","dumbbell","kettlebell","cable","machine","band","bodyweight"];
+function nameWords(s){
+  return normName(s).split(" ").filter(Boolean)
+    .map(w => SHORT_WORDS[w] || (w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w))
+    .join(" ").split(" ").filter(Boolean);
+}
+function oneLetterApart(a, b){
+  if(a === b || a.length < 5 || b.length < 5 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while(i < a.length && a[i] === b[i]) i++;
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
+}
+function sameName(a, b){
+  const x = normName(a);
+  return !!x && (x === normName(b) || nameWords(a).join("") === nameWords(b).join(""));
+}
+// Deliberately narrow: a wrong "yes" from the client mixes two histories.
+function similarName(a, b){
+  if(sameName(a, b)) return true;
+  const x = nameWords(a), y = nameWords(b);
+  if(!x.length || !y.length) return false;
+  const xs = x.slice().sort(), ys = y.slice().sort();
+  if(xs.join(" ") === ys.join(" ")) return true;
+  if(x.length === y.length){
+    const diff = x.map((w, i) => i).filter(i => x[i] !== y[i]);
+    return diff.length === 1 && oneLetterApart(x[diff[0]], y[diff[0]]);
+  }
+  // Only a missing equipment word: "Romanian Deadlift" / "Barbell Romanian Deadlift".
+  const [short, long] = x.length < y.length ? [x, y] : [y, x];
+  const extra = long.filter(w => !short.includes(w));
+  return short.length >= 2 && short.every(w => long.includes(w)) && extra.length === long.length - short.length
+    && extra.every(w => EQUIPMENT_WORDS.includes(w));
+}
+
+// ---------- keeping up with the published list ----------
+// Can be picked for a workout: included by this person and still offered.
+function usable(l){ return !!l.active && !l.retired; }
+// What makes two lifts the same, ignoring tag order. "active" is separate.
+function contentKey(l){
+  return JSON.stringify([l.name, l.description, l.tags.slice().sort(), l.movement_type, l.equipment, l.single_side, l.support]
+    .concat(MUSCLES.map(m => l[m])));
+}
+function strHash(s){
+  let h = 0;
+  for(let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+// The trainer's copy also tracks whether a lift is offered to clients.
+function libHash(l, offered){ return strHash(contentKey(l) + offered); }
+function freeId(wanted, lifts){
+  const taken = new Set(lifts.map(l => l.id).concat(PUBLISHED.lifts.map(p => p.id)));
+  let id = wanted, n = 1;
+  while(taken.has(id)) id = wanted + "-" + (++n);
+  return id;
+}
+// Points everything logged or saved under one lift id at another.
+function moveRefs(data, from, to){
+  const swap = o => {
+    if(o.liftId === from) o.liftId = to;
+    if(o.plannedLiftId === from) o.plannedLiftId = to;
+  };
+  data.sessions.forEach(s => s.entries.forEach(swap));
+  data.workouts.forEach(w => w.items.forEach(swap));
+  if(data.draft) data.draft.entries.concat(data.draft.skipped || []).forEach(swap);
+}
+function copyLift(l){ return JSON.parse(JSON.stringify(l)); }
+// Brings a client's lifts up to the published list. Changes "data" in place and
+// never removes a lift, a set or a row.
+function applyPublishedClient(data, fromTrainer){
+  const published = new Map(PUBLISHED.lifts.map(p => [p.id, p]));
+  const firstNames = new Map(RAW_SEED_LIFTS.map(l => [l.id, l.name]));
+  const report = { added:[], changed:[], retired:[] };
+  const mine = [];
+  data.lifts.forEach(l => {
+    delete l.offered;
+    if(l.t) return;
+    const p = published.get(l.id);
+    if(!p){ if(firstNames.has(l.id)) l.t = 1; return; }
+    const first = firstNames.get(l.id);
+    // Versions before this one let a client edit a built-in lift. A renamed one
+    // is kept as their own exercise; so is their own lift that happens to share
+    // a new id.
+    const theirs = fromTrainer ? false
+      : first === undefined ? true
+      : !sameName(l.name, first) && !sameName(l.name, p.name);
+    if(!theirs){ l.t = 1; return; }
+    const id = freeId(l.id + "-mine", data.lifts);
+    moveRefs(data, l.id, id);
+    if(first !== undefined) mine.push({ id:l.id, active:l.active });
+    l.id = id;
+  });
+  mine.forEach(m => {
+    const l = copyLift(SEED_LIFTS.find(x => x.id === m.id));
+    l.active = m.active;
+    data.lifts.push(l);
+  });
+  data.lifts = data.lifts.map(l => {
+    const p = l.t && published.get(l.id);
+    if(!p) return l;
+    const next = Object.assign(copyLift(p), { t:1, active:l.active });
+    if(next.retired && !l.retired) report.retired.push(next.name);
+    else if(contentKey(next) !== contentKey(l)) report.changed.push(next.name);
+    return next;
+  });
+  const have = new Set(data.lifts.map(l => l.id));
+  SEED_LIFTS.forEach(p => {
+    if(have.has(p.id)) return;
+    data.lifts.push(copyLift(p));
+    if(!p.retired) report.added.push(p.name);
+  });
+  return report;
+}
+// The trainer's phone is where lifts are edited, so nothing it has changed is
+// ever overwritten. Where both it and the published list moved on, the phone's
+// copy stays and is listed for the trainer to decide.
+function applyPublishedTrainer(data){
+  const lib = data.library;
+  const conflicts = new Set(lib.conflicts);
+  const at = new Map(data.lifts.map((l, i) => [l.id, i]));
+  const published = new Set(PUBLISHED.lifts.map(p => p.id));
+  data.lifts.forEach(l => {
+    delete l.t; delete l.retired;
+    if(l.offered !== 0 && l.offered !== 1) l.offered = published.has(l.id) ? 1 : 0;
+  });
+  PUBLISHED.lifts.forEach(p => {
+    const offered = p.retired ? 0 : 1;
+    const theirs = libHash(normalizeLift(copyLift(p)), offered);
+    const i = at.get(p.id);
+    if(i === undefined){
+      data.lifts.push(copyLift(SEED_LIFTS.find(x => x.id === p.id)));
+    } else {
+      const l = data.lifts[i];
+      const mine = libHash(l, l.offered);
+      const first = RAW_SEED_LIFTS.find(x => x.id === p.id);
+      const base = lib.base[p.id] || (first ? libHash(normalizeLift(copyLift(first)), 1) : "");
+      if(mine === theirs) conflicts.delete(p.id);
+      else if(theirs === base || theirs === lib.exported[p.id]){ /* this phone is ahead */ }
+      else if(mine === base){
+        const next = Object.assign(copyLift(p), { active:l.active, offered });
+        delete next.retired;
+        data.lifts[i] = next;
+        conflicts.delete(p.id);
+      } else conflicts.add(p.id);
+    }
+    lib.base[p.id] = theirs;
+  });
+  lib.conflicts = Array.from(conflicts);
+}
+// Writes several keys as one: if any write fails, all go back as they were.
+function writeAll(pairs){
+  const before = [];
+  for(const [key, value] of pairs){
+    let raw = null;
+    try{ raw = localStorage.getItem(key); }catch(e){}
+    before.push([key, raw]);
+    let done = false;
+    if(!lockedKeys.has(key)){
+      try{
+        if(value === null || value === undefined) localStorage.removeItem(key);
+        else localStorage.setItem(key, JSON.stringify(value));
+        done = true;
+      }catch(e){}
+    }
+    if(!done){
+      before.forEach(([k, old]) => {
+        try{ if(old === null) localStorage.removeItem(k); else localStorage.setItem(k, old); }catch(e){}
+      });
+      return false;
+    }
+  }
+  return true;
+}
+let libraryFailed = false;
+// Runs after every load. Safe to repeat: a second run finds nothing to do.
+function syncLibrary(){
+  const lib = state.library;
+  // A newer copy of the app has already run here; an older open tab must not undo it.
+  if(lib.rev > PUBLISHED.rev || lockedKeys.size) return;
+  const data = JSON.parse(JSON.stringify({ lifts:state.lifts, sessions:state.sessions, workouts:state.workouts,
+    draft:state.draft, library:lib }));
+  let report = null;
+  if(CLIENT_MODE) report = applyPublishedClient(data, false);
+  else applyPublishedTrainer(data);
+  const announce = report && !FRESH_INSTALL && lib.rev < PUBLISHED.rev
+    && (report.added.length || report.changed.length || report.retired.length);
+  if(announce) data.library.notice = report;
+  data.library.rev = PUBLISHED.rev;
+  data.library.seedRev = SEED_REV;
+  // Only what changed is written; lifts go last so a cut-off run simply repeats.
+  const pairs = [[K_SESSIONS,"sessions"], [K_WORKOUTS,"workouts"], [K_DRAFT,"draft"], [K_LIFTS,"lifts"], [K_LIBRARY,"library"]]
+    .filter(([key, name]) => JSON.stringify(data[name]) !== JSON.stringify(state[name]))
+    .map(([key, name]) => [key, data[name]]);
+  libraryFailed = !writeAll(pairs);
+  if(libraryFailed) return;     // carry on with the old data and try next time
+  Object.assign(state, data);
+}
+
 // ---------- STATE ----------
 let state = {
   page: "home",
@@ -588,6 +961,7 @@ let state = {
   sessions: loadSessions(),
   settings: loadSettings(),
   draft: loadDraft(),
+  library: loadLibrary(),
   workoutDraft: null,
   picker: null,
   swapPrompt: null,
@@ -596,6 +970,7 @@ let state = {
   historyLiftId: null,
   shareRange: "30",
   restorePrompt: null,
+  laterPairs: [],
   importPrompt: null,
   backupConfirm: null,
   textSheet: null,
@@ -617,6 +992,8 @@ let state = {
   stationPresetId: "",
   stationResult: null
 };
+
+syncLibrary();
 
 function go(page, extra, opts){
   if(CLIENT_MODE && TRAINER_ONLY_PAGES.includes(page)) page = "home";
@@ -727,7 +1104,7 @@ function customCriteria(){
 function poolFor(type){
   const cfg = WORKOUT_TYPES[type];
   return state.lifts.filter(l=>{
-    if(!l.active) return false;
+    if(!usable(l)) return false;
     if(cfg.custom){
       return customCriteria().some(test => test(l));
     }
@@ -937,7 +1314,7 @@ function excludeFromResult(id){
 // ---------- STATION (CLASS/CIRCUIT) WORKOUTS ----------
 function stationPoolFor(key){
   const cfg = STATION_TYPES[key];
-  let pool = state.lifts.filter(l => l.active);
+  let pool = state.lifts.filter(usable);
   if(cfg.tag) return pool.filter(l => l.tags.includes(cfg.tag));
   if(!cfg.anyTag) pool = pool.filter(l => l.tags.includes("strength"));
   // Primary muscle only: a station is meant to be a tightly focused
@@ -1042,7 +1419,7 @@ function toCSV(lifts){
   lifts.forEach(l=>{
     lines.push(CSV_COLUMNS.map(c=>{
       if(c === "tags") return esc((l.tags||[]).join("|"));
-      return esc(l[c] ?? 0);
+      return esc(l[c] ?? (c === "offered" ? "" : 0));
     }).join(","));
   });
   return lines.join("\r\n");
@@ -1078,11 +1455,6 @@ function parseCSV(text){
   const header = (rows.shift() || []).map(h => h.trim().toLowerCase());
   return { header, rows };
 }
-// What makes two lifts the same, ignoring tag order. "active" is separate.
-function contentKey(l){
-  return JSON.stringify([l.name, l.description, l.tags.slice().sort(), l.movement_type, l.equipment, l.single_side, l.support]
-    .concat(MUSCLES.map(m => l[m])));
-}
 // Works out what importing a file would do, without changing anything.
 function planImport(text){
   const { header, rows } = parseCSV(text);
@@ -1112,7 +1484,7 @@ function planImport(text){
     used.add(id); taken.add(id);
     // A column that is missing or blank keeps what the lift already has.
     const old = current.get(id);
-    const l = old ? JSON.parse(JSON.stringify(old)) : { id, tags:["strength"], movement_type:"compound", equipment:"other", description:"", active:1, single_side:0, support:0 };
+    const l = old ? JSON.parse(JSON.stringify(old)) : { id, tags:["strength"], movement_type:"compound", equipment:"other", description:"", active:1, offered:1, single_side:0, support:0 };
     l.id = id;
     l.name = obj.name;
     if(header.includes("description")) l.description = obj.description;
@@ -1127,7 +1499,7 @@ function planImport(text){
       else if(t.startsWith("iso")) l.movement_type = "isolated";
       else fail("movement_type must be compound or isolated");
     }
-    MUSCLES.concat(["support","active","single_side"]).forEach(c => {
+    MUSCLES.concat(["support","active","single_side","offered"]).forEach(c => {
       if(!header.includes(c)) return;
       const v = obj[c];
       if(v === ""){ if(MUSCLES.includes(c)) l[c] = 0; return; }
@@ -1141,7 +1513,7 @@ function planImport(text){
   lifts.forEach(l => {
     const old = current.get(l.id);
     if(!old) added.push(l.name);
-    else if(contentKey(old) !== contentKey(l) || old.active !== l.active) changed.push(l.name);
+    else if(contentKey(old) !== contentKey(l) || old.active !== l.active || old.offered !== l.offered) changed.push(l.name);
   });
   state.lifts.forEach(l => {
     if(used.has(l.id)) return;
@@ -1308,6 +1680,7 @@ function searchResultsHTML(){
   const q = state.searchQuery.trim().toLowerCase();
   const f = state.searchFilters;
   const matches = state.lifts.filter(l=>{
+    if(l.retired) return false;
     if(q && !l.name.toLowerCase().includes(q)) return false;
     if(f.tag && !l.tags.includes(f.tag)) return false;
     if(f.equipment && l.equipment !== f.equipment) return false;
@@ -1315,14 +1688,14 @@ function searchResultsHTML(){
     if(f.excluded && l.active) return false;
     return true;
   }).sort((a,b)=>a.name.localeCompare(b.name));
-  const nOff = state.lifts.filter(l => !l.active).length;
+  const nOff = state.lifts.filter(l => !l.retired && !l.active).length;
   const offRow = (nOff || f.excluded)
     ? `<button class="secondary" style="margin:0 0 10px;" onclick="toggleExcludedOnly()">${f.excluded ? "Show all lifts" : nOff + " excluded &mdash; show them"}</button>` : "";
   if(matches.length){
     return offRow + matches.map(l=>`
       <div class="lift-row" onclick="openLiftForm({id:'${l.id}'})">
         <div>
-          <div class="name">${esc(l.name)}</div>
+          <div class="name">${esc(l.name)}${CLIENT_MODE && !l.t ? ` <span class="yours">Yours</span>` : ""}</div>
           <div class="meta">${esc(l.tags.join(", "))} &middot; ${esc(l.equipment)}</div>
         </div>
         <button class="inc-btn${l.active ? "" : " off"}" aria-pressed="${l.active ? "true" : "false"}"
@@ -1369,7 +1742,9 @@ function renderSearch(){
 
 function renderEdit(){
   const editing = state.editingId ? liftById(state.editingId) : null;
+  if(CLIENT_MODE && editing && editing.t) return renderLiftView(editing);
   const isNew = !editing;
+  const offered = editing ? editing.offered : 1;
   const primary = editing ? MUSCLES.filter(m => editing[m] === 1) : [];
   const secondary = editing ? MUSCLES.filter(m => editing[m] === 2) : [];
   const name = editing ? editing.name : (state.prefillName || "");
@@ -1404,10 +1779,13 @@ function renderEdit(){
   ${topbar(isNew ? "Add New Lift" : "Edit Lift", "search")}
   <main>
     <label>Name</label>
-    <input type="text" id="f_name" value="${esc(name)}" placeholder="e.g. Barbell Bench Press">
+    <input type="text" id="f_name" maxlength="80" value="${esc(name)}" placeholder="e.g. Barbell Bench Press"
+      ${isNew ? `oninput="showDupHint(this.value)"` : ""}>
+    ${isNew ? `<div id="dup-hint">${dupHintHTML(name)}</div>` : ""}
+    ${!CLIENT_MODE && !isNew && isBuiltIn(editing.id) ? `<p class="small-note">Clients' history moves with this name. For a different exercise, add a new one.</p>` : ""}
 
     <label>Description / Cue</label>
-    <textarea id="f_desc" placeholder="How to perform the movement">${esc(description)}</textarea>
+    <textarea id="f_desc" maxlength="600" placeholder="How to perform the movement">${esc(description)}</textarea>
 
     <label>Tags</label>
     <div class="checkgrid">${tagGrid}</div>
@@ -1439,6 +1817,10 @@ function renderEdit(){
       <input type="checkbox" id="f_active" ${active? "checked":""}>
       <label for="f_active">Include in my workouts</label>
     </div>
+    ${CLIENT_MODE ? "" : `<div class="field-row">
+      <input type="checkbox" id="f_offered" ${offered ? "checked" : ""}>
+      <label for="f_offered">Offered to clients (on your next publish)</label>
+    </div>`}
 
     <button class="primary" onclick="saveLiftForm()">${isNew ? "Add Lift" : "Save Changes"}</button>
     ${!isNew && !isBuiltIn(editing.id) ? `<button class="secondary danger" onclick="deleteLiftForm()">Delete Lift</button>` : ""}
@@ -1609,7 +1991,9 @@ function deletePresetForm(){
 
 function resetLibrary(){
   if(confirm("Replace your entire lift library with the starter set? This cannot be undone.")){
-    const next = seedCopy();
+    // Lifts already sent to clients can't be dropped, only un-offered.
+    const was = new Set(PUBLISHED.lifts.map(p => p.id));
+    const next = seedCopy().concat(state.lifts.filter(l => state.library.exported[l.id] && !was.has(l.id)));
     if(!saveLifts(next)) return;
     state.lifts = next;
     showToast("Library reset");
@@ -1619,6 +2003,8 @@ function resetLibrary(){
 
 // ---------- FORM ACTIONS ----------
 function saveLiftForm(){
+  const current = state.editingId ? liftById(state.editingId) : null;
+  if(CLIENT_MODE && current && current.t) return;     // the trainer's lifts are read-only
   const name = document.getElementById("f_name").value.trim();
   if(!name){ showToast("Name is required"); return; }
   const primary = MUSCLES.filter(m => { const el = document.getElementById("prim_"+m); return el && el.checked; });
@@ -1627,8 +2013,13 @@ function saveLiftForm(){
   // Drills such as ladder work have no one muscle; strength lifts need one.
   if(!primary.length && tags.includes("strength")){ showToast("Choose a primary muscle"); return; }
 
+  if(!current){
+    const twin = state.lifts.find(l => !l.retired && sameName(l.name, name));
+    if(twin){ showToast("You already have " + twin.name); showDupHint(name); return; }
+  }
   const lift = {
-    id: state.editingId || slugify(name, new Set(state.lifts.map(l=>l.id))),
+    // A client's own lift gets an id no published lift can ever have.
+    id: state.editingId || (CLIENT_MODE ? uid() : slugify(name, new Set(state.lifts.map(l=>l.id)))),
     name,
     description: document.getElementById("f_desc").value.trim(),
     tags,
@@ -1645,19 +2036,30 @@ function saveLiftForm(){
     else lift[m] = 0;
   });
 
+  if(!CLIENT_MODE){
+    const box = document.getElementById("f_offered");
+    lift.offered = box ? (box.checked ? 1 : 0) : (current && current.offered === 0 ? 0 : 1);
+  }
   const next = state.lifts.slice();
   const idx = next.findIndex(l=>l.id===lift.id);
   if(idx>=0) next[idx] = lift; else next.push(lift);
   if(!saveLifts(next)) return;
   state.lifts = next;
+  // Saving past the suggestions is the client saying "mine is different".
+  if(CLIENT_MODE && !current){
+    markDifferent(state.lifts.filter(l => l.t && !l.retired && similarName(l.name, lift.name)).map(l => lift.id + "|" + l.id));
+  }
   if(!lift.active) dropFromGenerated(lift.id);
   showToast(idx>=0 ? "Lift updated" : "Lift added");
   afterLiftForm(lift.id);
 }
 // Built-in lifts would just come back, so only your own can be deleted.
-function isBuiltIn(id){ return SEED_LIFTS.some(l => l.id === id); }
+function isBuiltIn(id){
+  const l = liftById(id);
+  return SEED_LIFTS.some(s => s.id === id) || !!(l && l.t) || (!CLIENT_MODE && !!state.library.exported[id]);
+}
 function deleteLiftForm(){
-  if(isBuiltIn(state.editingId)) return;
+  if(isBuiltIn(state.editingId)) return;   // includes every trainer lift
   if(!confirm("Delete this lift permanently?")) return;
   const next = state.lifts.filter(l=>l.id!==state.editingId);
   if(!saveLifts(next)) return;
@@ -1675,7 +2077,7 @@ function afterLiftForm(liftId){
   const back = state.editReturn;
   if(back === "picker" && state.picker){
     const l = liftId && liftById(liftId);
-    if(l && l.active){
+    if(l && usable(l)){
       navStack.pop();           // leave the form, then finish the pick
       state.page = "picker";
       pickLift(liftId);
@@ -1684,6 +2086,143 @@ function afterLiftForm(liftId){
   }
   if(back && back !== "home" && back !== "edit" && back !== "search") go(back);
   else go("search", { searchQuery:"" }, {replace:true});
+}
+
+// The trainer's lifts, as a client sees them.
+function renderLiftView(l){
+  const list = n => MUSCLES.filter(m => l[m] === n).join(", ");
+  return `
+  ${topbar(l.name, "search")}
+  <main>
+    ${l.retired ? `<p class="small-note">Your trainer no longer offers this exercise. It stays in your history.</p>` : ""}
+    <p>${esc(l.description || "No description added yet.")}</p>
+    <label>Details</label>
+    <p class="small-note">${esc(l.tags.join(", "))} &middot; ${esc(l.equipment)} &middot; ${esc(l.movement_type)}<br>
+      Primary: ${esc(list(1) || "none")}${list(2) ? "<br>Secondary: " + esc(list(2)) : ""}</p>
+    ${l.retired ? "" : `<button class="${l.active ? "secondary" : "primary"}" onclick="toggleInView('${l.id}')">${l.active ? "Exclude from my workouts" : "Include in my workouts"}</button>`}
+  </main>`;
+}
+function toggleInView(id){
+  const l = liftById(id);
+  if(l && setLiftActive(id, !l.active)) render();
+}
+
+// ---------- avoiding duplicates ----------
+function dupMatches(name){
+  const n = normName(name);
+  if(n.length < 3) return [];
+  return state.lifts
+    .filter(l => !l.retired && (similarName(l.name, name) || normName(l.name).includes(n)))
+    .sort((a,b) => sameName(b.name, name) - sameName(a.name, name) || a.name.localeCompare(b.name))
+    .slice(0, 3);
+}
+function dupHintHTML(name){
+  const found = dupMatches(name);
+  if(!found.length) return "";
+  return `<p class="small-note">Already in your list:</p>` + found.map(l => `
+    <div class="lift-row">
+      <div><div class="name">${esc(l.name)}</div><div class="meta">${esc(l.equipment)}${l.active ? "" : " &middot; excluded"}</div></div>
+      <button class="inc-btn" onclick="useExisting('${l.id}')">Use this one</button>
+    </div>`).join("");
+}
+function showDupHint(name){
+  const el = document.getElementById("dup-hint");
+  if(el) el.innerHTML = dupHintHTML(name);
+}
+function useExisting(id){
+  const l = liftById(id);
+  if(!l || (!l.active && !setLiftActive(id, true))) return;
+  showToast("Using " + l.name);
+  afterLiftForm(id);
+}
+
+// ---------- a client's possible duplicates ----------
+function candidatePairs(){
+  if(!CLIENT_MODE) return [];
+  const no = new Set(state.library.notSame);
+  const theirs = state.lifts.filter(l => l.t && !l.retired);
+  const out = [];
+  state.lifts.filter(l => !l.t).forEach(own => {
+    theirs.filter(t => similarName(own.name, t.name) && !no.has(own.id + "|" + t.id))
+      .sort((a,b) => sameName(own.name, b.name) - sameName(own.name, a.name))
+      .slice(0, 3)
+      .forEach(t => out.push({ own, t }));
+  });
+  return out;
+}
+function markDifferent(keys){
+  if(!keys.length) return true;
+  const next = Object.assign({}, state.library, { notSame: Array.from(new Set(state.library.notSame.concat(keys))) });
+  if(!persist(K_LIBRARY, next)) return false;
+  state.library = next;
+  return true;
+}
+function differentExercise(ownId, theirId){
+  if(markDifferent([ownId + "|" + theirId])) render();
+}
+function laterPair(ownId, theirId){ state.laterPairs.push(ownId + "|" + theirId); render(); }
+// Moves the client's history onto the trainer's lift and removes their copy.
+function sameExercise(ownId, theirId){
+  const own = liftById(ownId), theirs = liftById(theirId);
+  if(!own || !theirs) return;
+  if(!confirm("Combine \"" + own.name + "\" into \"" + theirs.name + "\"? This can't be undone.")) return;
+  const data = JSON.parse(JSON.stringify({ sessions:state.sessions, workouts:state.workouts, draft:state.draft, lifts:state.lifts }));
+  moveRefs(data, ownId, theirId);
+  data.lifts = data.lifts.filter(l => l.id !== ownId);
+  const target = data.lifts.find(l => l.id === theirId);
+  target.active = own.active && theirs.active ? 1 : 0;
+  const pairs = [[K_SESSIONS,"sessions"], [K_WORKOUTS,"workouts"], [K_DRAFT,"draft"], [K_LIFTS,"lifts"]]
+    .filter(([key, name]) => JSON.stringify(data[name]) !== JSON.stringify(state[name]))
+    .map(([key, name]) => [key, data[name]]);
+  if(!writeAll(pairs)){ showToast("Couldn't save - nothing was changed"); return; }
+  Object.assign(state, data);
+  state.workoutResult = []; state.stationResult = null; state.workoutDraft = null;
+  showToast("Combined");
+  render();
+}
+function renderMatches(){
+  const pairs = candidatePairs().filter(p => !state.laterPairs.includes(p.own.id + "|" + p.t.id));
+  const side = (label, l) => `
+    <label>${label}</label>
+    <div style="font-weight:700;">${esc(l.name)}</div>
+    <p class="small-note">${esc(l.equipment)} &middot; ${esc(primaryMuscles(l).join(", ") || l.tags.join(", "))}<br>${esc(l.description)}</p>`;
+  return `
+  ${topbar("Same Exercise?", "home")}
+  <main>
+    <p class="small-note" style="margin:0 0 16px;">These look like exercises you added yourself. Combining moves your history to your trainer's version and can't be undone.</p>
+    ${pairs.map(p => `
+      <div class="station-card">
+        ${side("Yours", p.own)}
+        ${side("Your trainer's", p.t)}
+        ${p.own.active && p.t.active ? "" : `<p class="small-note">The combined exercise will stay excluded.</p>`}
+        <button class="primary" style="margin-top:12px;" onclick="sameExercise('${p.own.id}','${p.t.id}')">Same exercise</button>
+        <button class="secondary" onclick="differentExercise('${p.own.id}','${p.t.id}')">Different</button>
+        <button class="secondary" onclick="laterPair('${p.own.id}','${p.t.id}')">Decide later</button>
+      </div>`).join("") || `<p class="empty-note">Nothing to decide right now.</p>`}
+  </main>`;
+}
+// Shown on the home screen after the trainer's list changes.
+function updateNoticeHTML(){
+  if(!CLIENT_MODE) return "";
+  const n = state.library.notice;
+  const pairs = candidatePairs().length;
+  const line = (label, names) => Array.isArray(names) && names.length
+    ? `<p><b>${label}:</b> ${esc(names.slice(0, 8).join(", "))}${names.length > 8 ? " and " + (names.length - 8) + " more" : ""}</p>` : "";
+  const check = pairs ? `<button class="primary" style="margin-top:12px;" onclick="openMatches()">Check ${pairs} possible duplicate${pairs === 1 ? "" : "s"}</button>` : "";
+  if(!n) return pairs ? `<div class="tip-card"><b>Some of your exercises may match your trainer's</b>${check}</div>` : "";
+  return `<div class="tip-card">
+      <b>Your trainer updated the exercise list</b>
+      ${line("New", n.added)}${line("Changed", n.changed)}${line("No longer offered", n.retired)}
+      ${check}
+      <button class="secondary" onclick="dismissNotice()">Got it</button>
+    </div>`;
+}
+function openMatches(){ go("matches", { laterPairs:[] }); }
+function dismissNotice(){
+  const next = Object.assign({}, state.library, { notice:null });
+  if(!persist(K_LIBRARY, next)) return;
+  state.library = next;
+  render();
 }
 
 // ---------- MODAL ----------
@@ -1921,7 +2460,7 @@ function swapSuggestions(refId){
   const rp = primaryMuscles(ref);
   if(!rp.length) return [];
   return state.lifts
-    .filter(l => l.active && l.id !== ref.id && primaryMuscles(l).some(m => rp.includes(m)))
+    .filter(l => usable(l) && l.id !== ref.id && primaryMuscles(l).some(m => rp.includes(m)))
     .map(l => {
       const lp = primaryMuscles(l);
       let score = 0;
@@ -1938,7 +2477,7 @@ function pickerMatches(){
   const p = state.picker;
   const q = p.query.trim().toLowerCase();
   return state.lifts
-    .filter(l => l.active && (!q || l.name.toLowerCase().includes(q)) && (!p.muscle || l[p.muscle] === 1))
+    .filter(l => usable(l) && (!q || l.name.toLowerCase().includes(q)) && (!p.muscle || l[p.muscle] === 1))
     .sort((a,b) => a.name.localeCompare(b.name));
 }
 function pickerResultsHTML(){
@@ -1968,7 +2507,7 @@ function pickerResultsHTML(){
       </div>
     </div>`).join("");
   const q = p.query.trim().toLowerCase();
-  if(q && state.lifts.some(l => !l.active && l.name.toLowerCase().includes(q))){
+  if(q && state.lifts.some(l => !l.retired && !l.active && l.name.toLowerCase().includes(q))){
     note += (note ? " " : "") + "Excluded lifts are hidden - turn them on in your lift list.";
   }
   return `<label>${esc(heading)}</label>${rows || `<p class="empty-note">No lifts found.</p>`}${note ? `<p class="small-note">${esc(note)}</p>` : ""}`;
@@ -2006,7 +2545,7 @@ function pickLift(id){
       return;
     }
   }
-  if(!l.active){ showToast(l.name + " is excluded"); return; }
+  if(!usable(l)){ showToast(l.name + (l.retired ? " is no longer offered" : " is excluded")); return; }
   if(p.mode === "session-add"){
     state.draft.entries.push({
       slot:null, plannedLiftId:null, plannedName:"", liftId:l.id, name:l.name,
@@ -2092,7 +2631,7 @@ function useStarter(i){
   const s = STARTER_WORKOUTS[i];
   const items = [], used = new Set(s.items), changed = [];
   s.items.map(liftById).filter(Boolean).forEach(l => {
-    if(l.active){ items.push({ liftId:l.id, name:l.name }); return; }
+    if(usable(l)){ items.push({ liftId:l.id, name:l.name }); return; }
     const sub = swapSuggestions(l.id).find(x => !used.has(x.id));
     if(sub){ used.add(sub.id); items.push({ liftId:sub.id, name:sub.name }); changed.push(sub.name + " instead of " + l.name); }
     else changed.push(l.name + " left out");
@@ -2131,7 +2670,7 @@ function deleteWorkoutForm(){
   go("workouts", null, {replace:true});
 }
 function saveGeneratedAsWorkout(){
-  const items = state.workoutResult.map(id => liftById(id)).filter(l => l && l.active).map(l => ({ liftId:l.id, name:l.name }));
+  const items = state.workoutResult.map(id => liftById(id)).filter(l => l && usable(l)).map(l => ({ liftId:l.id, name:l.name }));
   const label = (WORKOUT_TYPES[state.workoutType] || {}).label || "Generated";
   go("workoutEdit", { workoutDraft:{ id:null, name: label + " Workout", items } });
 }
@@ -2176,6 +2715,8 @@ function renderHome(){
   <main>
     ${tip}
     ${damagedBannerHTML()}
+    ${libraryFailed ? `<p class="small-note">The exercise list couldn't be updated because storage is full. It will try again next time.</p>` : ""}
+    ${updateNoticeHTML()}
     ${backupBannerHTML()}
     <button class="menu-btn" onclick="go('today')">Today
       <span class="sub">${state.draft ? "Workout in progress &mdash; tap to resume" : "Log today's workout"}</span>
@@ -2200,6 +2741,9 @@ function renderHome(){
     </button>
     ${CLIENT_MODE ? "" : `<button class="menu-btn" onclick="go('presets')">Workout Presets
       <span class="sub">Save equipment available at a location (${state.presets.length} saved)</span>
+    </button>`}
+    ${CLIENT_MODE ? "" : `<button class="menu-btn" onclick="openPublish()">Publish to Clients
+      <span class="sub">Send your exercise list to your clients' app</span>
     </button>`}
     ${CLIENT_MODE ? "" : `<button class="menu-btn ghost" onclick="go('data')">Import / Export Data (${state.lifts.length} lifts)</button>`}
     <button class="menu-btn" onclick="go('backup')">Back Up &amp; Share
@@ -2352,7 +2896,7 @@ function renderWorkoutEdit(){
       <div class="plate">${i + 1}</div>
       <div class="info">
         <div class="name-row"><span class="entry-name" style="font-size:15px;">${esc(liftName(it.liftId, it.name))}</span></div>
-        <div class="meta">${l ? esc(l.equipment) : "no longer in library"}${l && !l.active ? ` <span class="tag-inactive">Excluded</span>` : ""}</div>
+        <div class="meta">${l ? esc(l.equipment) : "no longer in library"}${l && l.retired ? ` <span class="tag-inactive">No longer offered</span>` : l && !l.active ? ` <span class="tag-inactive">Excluded</span>` : ""}</div>
       </div>
       <div class="entry-actions" style="width:100%; justify-content:flex-end;">
         <button class="icon-btn" onclick="moveWorkoutItem(${i},-1)" title="Move up">&uarr;</button>
@@ -2591,7 +3135,7 @@ function buildBackup(){
     app: "iron-log", backupVersion: BACKUP_VERSION, schemaVersion: SCHEMA_VERSION,
     build: CLIENT_MODE ? "client" : "full", exportedAt: new Date().toISOString(),
     settings: { unit: state.settings.unit, name: state.settings.name },
-    library: { seedRev: SEED_REV },
+    library: Object.assign({}, state.library, { seedRev: SEED_REV, notice:null }),
     lifts: state.lifts, workouts: state.workouts, sessions: state.sessions, presets: state.presets
   };
 }
@@ -2670,7 +3214,11 @@ function parseBackup(text){
     return { error: "This backup is from a newer version of the app. Update the app, then try again." };
   }
   const objs = v => (Array.isArray(v) ? v : []).filter(x => x && typeof x === "object");
-  const rev = obj.library && typeof obj.library.seedRev === "number" ? obj.library.seedRev : 0;
+  const library = normalizeLibrary(obj.library);
+  const rev = library.seedRev;
+  if(library.rev > PUBLISHED.rev){
+    return { error: "This backup has a newer exercise list. Open the app with signal, then try again." };
+  }
   const clean = (v, normalize) => objs(v).map(x => { try{ return normalize(x); }catch(e){ return null; } }).filter(Boolean);
   return {
     build: obj.build === "client" ? "client" : obj.build === "full" ? "full" : (CLIENT_MODE ? "client" : "full"),
@@ -2680,6 +3228,7 @@ function parseBackup(text){
       workouts: clean(obj.workouts, normalizeWorkout),
       lifts: applySeedPatches(repairIds(clean(obj.lifts, normalizeLift)), rev),
       presets: clean(obj.presets, normalizePreset),
+      library,
       settings: obj.settings && typeof obj.settings === "object" ? obj.settings : {}
     }
   };
@@ -2702,20 +3251,13 @@ function restoreFromFile(input){
 }
 // All-or-nothing: if any write fails, put what was on disk back the way it was.
 // All-or-nothing: if any write fails, put the stored text back exactly.
+// All-or-nothing: if any write fails, the stored text goes back exactly.
 function commitAll(next){
-  const keys = [[K_LIFTS,"lifts"], [K_WORKOUTS,"workouts"], [K_SESSIONS,"sessions"], [K_PRESETS,"presets"], [K_SETTINGS,"settings"]]
-    .filter(k => k[1] in next);
-  const prev = [];
-  for(const [key, name] of keys){
-    let raw = null;
-    try{ raw = localStorage.getItem(key); }catch(e){}
-    prev.push([key, raw]);
-    if(!persist(key, next[name])){
-      prev.forEach(([k, old]) => {
-        try{ if(old === null) localStorage.removeItem(k); else localStorage.setItem(k, old); }catch(e){}
-      });
-      return false;
-    }
+  const pairs = [[K_LIBRARY,"library"], [K_WORKOUTS,"workouts"], [K_SESSIONS,"sessions"], [K_PRESETS,"presets"], [K_SETTINGS,"settings"], [K_LIFTS,"lifts"]]
+    .filter(k => k[1] in next).map(([key, name]) => [key, next[name]]);
+  if(!writeAll(pairs)){
+    showToast("Couldn't save - your browser's storage may be full or blocked");
+    return false;
   }
   Object.keys(next).forEach(k => { state[k] = next[k]; });
   return true;
@@ -2733,13 +3275,14 @@ function restoredActive(theirs, build){
 }
 function mergeLifts(here, incoming, build){
   const theirs = new Map(incoming.map(l => [l.id, l]));
+  const key = l => contentKey(l) + (CLIENT_MODE ? "" : l.offered);
   const out = here.map(l => {
     const t = theirs.get(l.id);
     const seed = SEED_LIFTS.find(x => x.id === l.id);
     if(!t || !seed) return l;    // your own lifts: this phone's copy stays
     // This phone's content wins only if it was edited here.
     const base = normalizeLift(JSON.parse(JSON.stringify(seed)));
-    const merged = Object.assign({}, contentKey(l) === contentKey(base) ? t : l);
+    const merged = Object.assign({}, key(l) === key(base) ? t : l);
     merged.active = l.active !== seed.active ? l.active : restoredActive(t, build);
     return merged;
   });
@@ -2749,7 +3292,17 @@ function mergeLifts(here, incoming, build){
 function applyRestore(mode){
   const rp = state.restorePrompt;
   if(!rp) return;
-  const d = rp.data;
+  let d = rp.data;
+  if(d.lifts.length){
+    // Bring the file's lifts up to date the same way this phone's were.
+    const incoming = JSON.parse(JSON.stringify({ lifts:d.lifts, sessions:d.sessions, workouts:d.workouts, draft:null }));
+    if(CLIENT_MODE) applyPublishedClient(incoming, rp.build === "full");
+    else {
+      const was = new Set(PUBLISHED.lifts.map(p => p.id));
+      incoming.lifts.forEach(l => { delete l.t; delete l.retired; if(l.offered !== 0 && l.offered !== 1) l.offered = was.has(l.id) ? 1 : 0; });
+    }
+    d = Object.assign({}, d, { lifts:incoming.lifts, sessions:incoming.sessions, workouts:incoming.workouts });
+  }
   const nameFrom = typeof d.settings.name === "string" ? d.settings.name.slice(0, 60) : "";
   let next;
   if(mode === "replace"){
@@ -2773,7 +3326,13 @@ function applyRestore(mode){
         unit: !state.sessions.length && d.settings.unit ? (d.settings.unit === "kg" ? "kg" : "lb") : state.settings.unit })
     };
   }
+  const lib = state.library;
+  next.library = mode === "replace"
+    ? Object.assign({}, d.library, { seedRev: SEED_REV, rev: PUBLISHED.rev, notice:null })
+    : Object.assign({}, lib, { notSame: Array.from(new Set(lib.notSame.concat(d.library.notSame))),
+        exported: Object.assign({}, d.library.exported, lib.exported) });
   if(!commitAll(next)) return;
+  syncLibrary();
   state.restorePrompt = null;
   state.workoutResult = []; state.stationResult = null;
   showToast(mode === "replace" ? "Backup restored" : "Backup merged in");
@@ -2874,6 +3433,8 @@ function resync(){
   state.sessions = loadSessions();
   state.settings = loadSettings();
   state.draft = loadDraft();
+  state.library = loadLibrary();
+  syncLibrary();
   if(sig() === before) return;
   const inSession = state.page === "session" ||
     (state.page === "picker" && !!state.picker && state.picker.mode.indexOf("session") === 0);
@@ -2889,6 +3450,124 @@ function resync(){
   const a = typeof document !== "undefined" && document.activeElement;
   if(a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return;
   render();
+}
+
+// ---------- publishing to clients (trainer) ----------
+const PUBLISH_LIMITS = { name:80, description:600, tag:30 };
+const PUBLISH_FIELDS = ["id","name","description","tags","movement_type","single_side","equipment", ...MUSCLES, "support"];
+function publishedIds(){ return new Set(PUBLISHED.lifts.map(p => p.id)); }
+// What would be sent: everything offered, plus anything published before (as
+// retired). A lift that was never offered doesn't leave the phone.
+function publishList(){
+  const was = publishedIds();
+  const list = state.lifts.filter(l => l.offered || was.has(l.id) || state.library.exported[l.id]).map(l => {
+    const out = {};
+    PUBLISH_FIELDS.forEach(f => { out[f] = l[f]; });
+    out.tags = l.tags.slice();
+    out.movement_type = /^iso/i.test(l.movement_type.trim()) ? "isolated" : "compound";
+    if(!l.offered) out.retired = 1;
+    return out;
+  });
+  const have = new Set(list.map(l => l.id));
+  PUBLISHED.lifts.forEach(p => { if(!have.has(p.id)) list.push(copyLift(p)); });
+  return list;
+}
+function publishProblems(list){
+  const out = [], names = new Map();
+  list.forEach(l => {
+    const label = l.name.trim() || l.id;
+    if(!normName(l.name)) out.push(label + ": needs a name");
+    if(l.name.length > PUBLISH_LIMITS.name) out.push(label + ": name is too long");
+    if(l.description.length > PUBLISH_LIMITS.description) out.push(label + ": description is too long");
+    if(!l.tags.length || l.tags.some(t => t.length > PUBLISH_LIMITS.tag)) out.push(label + ": check its tags");
+    if(!EQUIPMENT.includes(l.equipment)) out.push(label + ": unknown equipment");
+    if(l.retired) return;
+    if(l.tags.includes("strength") && !MUSCLES.some(m => l[m] === 1)) out.push(label + ": strength lifts need a primary muscle");
+    const key = normName(l.name);
+    if(names.has(key)) out.push(label + ": two offered lifts have this name");
+    names.set(key, 1);
+  });
+  return out;
+}
+function publishDiff(list){
+  const before = new Map(PUBLISHED.lifts.map(p => [p.id, p]));
+  const diff = { added:[], changed:[], retired:[] };
+  list.forEach(l => {
+    const p = before.get(l.id);
+    if(!p){ if(!l.retired) diff.added.push(l); return; }
+    if(l.retired && !p.retired){ diff.retired.push(l); return; }
+    if(contentKey(l) !== contentKey(normalizeLift(copyLift(p))) || !l.retired !== !p.retired) diff.changed.push(l);
+  });
+  return diff;
+}
+function openPublish(){ go("publish"); }
+function keepMine(id){ resolveConflict(id, false); }
+function usePublished(id){ resolveConflict(id, true); }
+function resolveConflict(id, takeTheirs){
+  const lib = Object.assign({}, state.library, { conflicts: state.library.conflicts.filter(x => x !== id) });
+  if(takeTheirs){
+    const p = PUBLISHED.lifts.find(x => x.id === id);
+    const next = state.lifts.map(l => {
+      if(l.id !== id || !p) return l;
+      const out = Object.assign(copyLift(p), { active:l.active, offered: p.retired ? 0 : 1 });
+      delete out.retired;
+      return out;
+    });
+    if(!saveLifts(next)) return;
+    state.lifts = next;
+  }
+  if(!persist(K_LIBRARY, lib)) return;
+  state.library = lib;
+  render();
+}
+async function sendPublish(){
+  const list = publishList();
+  if(publishProblems(list).length || state.library.conflicts.length) return;
+  const now = new Date();
+  const text = JSON.stringify({ app:"iron-log-publish", formatVersion:1, baseRev:PUBLISHED.rev, exportedAt:now.toISOString(), lifts:list });
+  const clock = String(now.getHours()).padStart(2,"0") + String(now.getMinutes()).padStart(2,"0") + String(now.getSeconds()).padStart(2,"0");
+  const res = await shareFile("iron-log-publish-" + todayStr() + "-" + clock + ".txt", text, "text/plain");
+  if(res === "cancelled") return res;
+  if(res === "failed" || (res === "downloaded" && !confirm("Did the file save to your Files or Downloads?"))){
+    state.textSheet = { title:"Copy this and send it instead", text };
+    render();
+  }
+  const exported = Object.assign({}, state.library.exported);
+  list.forEach(l => { exported[l.id] = libHash(normalizeLift(copyLift(l)), l.retired ? 0 : 1); });
+  const lib = Object.assign({}, state.library, { exported });
+  if(persist(K_LIBRARY, lib)) state.library = lib;
+  return res;
+}
+function renderPublish(){
+  const list = publishList();
+  const problems = publishProblems(list), diff = publishDiff(list);
+  const conflicts = state.library.conflicts.map(id => liftById(id)).filter(Boolean);
+  const priv = state.lifts.filter(l => !l.offered && !publishedIds().has(l.id) && !state.library.exported[l.id]);
+  const section = (label, lifts) => lifts.length ? `<label>${label} (${lifts.length})</label>` + lifts.slice(0, 40).map(l => `
+    <div class="session-lift"><div class="entry-name" style="font-size:15px;">${esc(l.name)}</div>
+      <p class="small-note">${esc(l.description)}</p></div>`).join("") + (lifts.length > 40 ? `<p class="small-note">and ${lifts.length - 40} more</p>` : "") : "";
+  const clash = conflicts.map(l => {
+    const p = PUBLISHED.lifts.find(x => x.id === l.id);
+    return `<div class="station-card">
+      <b>${esc(l.name)}</b> was changed both here and in the published list.
+      <p class="small-note">Yours: ${esc(l.description)}<br>Published: ${esc(p ? p.name + " - " + p.description : "")}</p>
+      <button class="secondary" onclick="keepMine('${l.id}')">Keep mine</button>
+      <button class="secondary" onclick="usePublished('${l.id}')">Use published</button>
+    </div>`;
+  }).join("");
+  const nothing = !diff.added.length && !diff.changed.length && !diff.retired.length;
+  return `
+  ${topbar("Publish to Clients", "home")}
+  <main>
+    <p class="small-note" style="margin:0 0 12px;">Clients have version ${PUBLISHED.rev}. Published text is public and can't be fully removed (old versions are kept), so leave out client names and health details.</p>
+    ${clash}
+    ${problems.length ? `<div class="tip-card"><b>Fix these first</b><p>${problems.slice(0, 15).map(esc).join("<br>")}</p></div>` : ""}
+    ${section("New", diff.added)}${section("Changed", diff.changed)}${section("No longer offered", diff.retired)}
+    ${nothing ? `<p class="empty-note">No changes to publish.</p>` : ""}
+    ${priv.length ? `<p class="small-note">Not offered, stays on your phone: ${esc(priv.map(l => l.name).join(", "))}</p>` : ""}
+    ${nothing || problems.length || conflicts.length ? "" : `<button class="primary" onclick="sendPublish()">Send list</button>
+      <p class="small-note">Get the file onto your computer (email, AirDrop or Drive). Then ask Claude to publish it, or run: python tools/publish.py &lt;file&gt;</p>`}
+  </main>`;
 }
 
 // ---------- pages ----------
@@ -2969,6 +3648,8 @@ function render(){
   else if(state.page === "presets") body = renderPresets();
   else if(state.page === "presetEdit") body = renderPresetEdit();
   else if(state.page === "data") body = renderData();
+  else if(state.page === "publish") body = renderPublish();
+  else if(state.page === "matches") body = renderMatches();
   body += renderModal();
   body += renderSwapPrompt();
   body += renderTextSheet();
@@ -2993,9 +3674,6 @@ try{
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}
 
 render();
-if(BACKFILLED_COUNT > 0){
-  setTimeout(()=> showToast(`Added ${BACKFILLED_COUNT} new lift(s) to your library`), 300);
-}
 </script>
 </body>
 </html>

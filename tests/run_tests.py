@@ -12,7 +12,19 @@ import build  # noqa: E402
 
 CHROME = next((p for p in [os.environ.get("CHROME", ""), r"C:\Program Files\Google\Chrome\Application\chrome.exe",
                            shutil.which("chrome") or "", shutil.which("chromium") or ""] if p and os.path.exists(p)), None)
-STATE = {"down": False, "portal": False, "release": "", "result": None, "done": threading.Event()}
+STATE = {"down": False, "portal": False, "release": "", "published": None, "result": None, "done": threading.Event()}
+FIXTURE = (ROOT / "tests" / "fixture_list.json").read_bytes().strip()
+
+
+def with_list(source):
+    """The app holding a fixed exercise list, so publishing a change never breaks tests."""
+    start = source.index(b"const PUBLISHED = ", source.find(b"/*PUBLISHED-START*/")) + len(b"const PUBLISHED = ")
+    end = source.index(b";\n/*PUBLISHED-END*/", start)
+    return source[:start] + (STATE["published"] or FIXTURE) + source[end:]
+
+
+def maybe(source):
+    return with_list(source) if b"/*PUBLISHED-START*/" in source else source
 
 
 def make_handler(site, app_path):
@@ -24,12 +36,17 @@ def make_handler(site, app_path):
             self.send_response(code)
             self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "max-age=600")   # what GitHub Pages sends
+            # The published folders get what GitHub Pages sends; tests swap the others.
+            self.send_header("Cache-Control", "max-age=600" if self.path.startswith("/repo/") else "no-store")
             self.end_headers()
             self.wfile.write(body)
 
         def do_POST(self):
-            STATE["result"] = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            if self.path == "/__published":       # a test standing in for an app update
+                STATE["published"] = body or None
+                return self.send(b"ok", "text/plain")
+            STATE["result"] = json.loads(body)
             self.send(b"ok", "text/plain")
             STATE["done"].set()
 
@@ -40,9 +57,11 @@ def make_handler(site, app_path):
                 STATE[key] = value if key == "release" else value == "1"
                 return self.send(b"ok", "text/plain")
             if path == "/__test__/run.html":
-                return self.send(b'<!DOCTYPE html><meta charset="utf-8"><body><script src="suite.js"></script>')
-            if path == "/__test__/suite.js":
-                return self.send((ROOT / "tests" / "suite.js").read_bytes(), "text/javascript; charset=utf-8")
+                return self.send(b'<!DOCTYPE html><meta charset="utf-8"><body><script src="suite.js"></script><script src="suite_library.js"></script><script>runAll()</script>')
+            if path in ("/__test__/suite.js", "/__test__/suite_library.js"):
+                return self.send((ROOT / "tests" / path.split("/")[-1]).read_bytes(), "text/javascript; charset=utf-8")
+            if path == "/__test__/list.json":
+                return self.send(FIXTURE, "application/json")
             if path.startswith("/repo/"):               # the published folders
                 if STATE["down"]:
                     self.close_connection = True
@@ -61,9 +80,9 @@ def make_handler(site, app_path):
                          ".webmanifest": "application/manifest+json"}
                 return self.send(body, kinds.get(file.suffix, "application/octet-stream"))
             if path == "/app/full.html":
-                return self.send(app_path.read_bytes())
+                return self.send(maybe(app_path.read_bytes()))
             if path == "/app/client.html":
-                return self.send(app_path.read_bytes().replace(build.FLAG, build.ON))
+                return self.send(maybe(app_path.read_bytes()).replace(build.FLAG, build.ON))
             self.send(b"no", code=404)
     return Handler
 
@@ -90,7 +109,7 @@ def main():
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), make_handler(site, pathlib.Path(args.app)))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         for kind in ("full", "client"):
-            STATE.update(down=False, portal=False, release="", result=None)
+            STATE.update(down=False, portal=False, release="", published=None, result=None)
             STATE["done"].clear()
             url = f"http://127.0.0.1:{server.server_port}/__test__/run.html?build={kind}&only={args.only}"
             chrome = subprocess.Popen([CHROME, "--headless=new", "--disable-gpu", "--no-first-run",

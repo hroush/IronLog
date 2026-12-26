@@ -6,6 +6,8 @@ const P = BUILD === "client" ? "ironlogc_" : "ironlog_";
 const OTHER = BUILD === "client" ? "full" : "client";
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
+const trainerTest = (name, fn) => { if(BUILD === "full") test(name, fn); };
+const clientTest = (name, fn) => { if(BUILD === "client") test(name, fn); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 let frame = null, errors = [];
@@ -100,7 +102,7 @@ test("a second damaged copy locks the key instead of replacing it", async () => 
 test("one null lift does not swap the library for the built-in one", async () => {
   let w = await open();
   const lifts = JSON.parse(localStorage.getItem(P + "lifts"));
-  lifts[0].name = "MINE"; lifts.push(null);
+  lifts.push({id:"xown", name:"MINE", tags:["strength"], chest:1}, null);
   localStorage.setItem(P + "lifts", JSON.stringify(lifts));
   w = await reload();
   ok(state(w).lifts.some(l => l.name === "MINE"));
@@ -151,7 +153,7 @@ test("built-in lifts can't be deleted; your own can", async () => {
   ok(!state(w).lifts.some(l => l.id === "mine"));
   ok(state(w).lifts.some(l => l.id === "plank"));
 });
-test("calf raise fix applies once and respects your changes", async () => {
+trainerTest("calf raise fix applies once and respects your changes", async () => {
   const old = tags => () => {
     localStorage.setItem(P + "lifts", JSON.stringify([{id:"single-leg-calf-raise", name:"Calf", tags, calves:1, active:0}]));
   };
@@ -168,7 +170,7 @@ test("calf raise fix applies once and respects your changes", async () => {
 // ---------- backup and restore ----------
 const backupOf = w => j(w, "buildBackup()");
 function restore(w, obj, mode){ ok(w.handleBackupText(JSON.stringify(obj)), "parse"); w.applyRestore(mode); }
-test("merge onto a new phone keeps edits, exclusions and units", async () => {
+trainerTest("merge onto a new phone keeps edits, exclusions and units", async () => {
   let w = await open();
   w.eval("liftById('deadlift').description = 'my cue'; saveLifts(state.lifts)");
   w.setLiftActive("plank", false); w.setUnit("kg");
@@ -176,7 +178,7 @@ test("merge onto a new phone keeps edits, exclusions and units", async () => {
   w = await open(); restore(w, b, "merge");
   eq([w.liftById("deadlift").description, w.liftById("plank").active, state(w).settings.unit], ["my cue", 0, "kg"]);
 });
-test("merge keeps this phone's edit when both changed", async () => {
+trainerTest("merge keeps this phone's edit when both changed", async () => {
   let w = await open();
   w.eval("liftById('deadlift').description = 'theirs'; saveLifts(state.lifts)");
   const b = backupOf(w);
@@ -185,7 +187,7 @@ test("merge keeps this phone's edit when both changed", async () => {
   restore(w, b, "merge");
   eq(w.liftById("deadlift").description, "mine");
 });
-test("tag order alone is not an edit", async () => {
+trainerTest("tag order alone is not an edit", async () => {
   let w = await open();
   w.eval("liftById('deadlift').description = 'theirs'; saveLifts(state.lifts)");
   const b = backupOf(w);
@@ -315,7 +317,7 @@ test("odd characters in a new lift name, and no leftover name", async () => {
   w.go("home"); qa(w, ".menu-btn").find(b => b.textContent.includes("Add New Lift")).click();
   eq(q(w, "#f_name").value, "");
 });
-test("saving any built-in lift unchanged loses nothing", async () => {
+trainerTest("saving any built-in lift unchanged loses nothing", async () => {
   const w = await open();
   const ids = j(w, "state.lifts.map(l => l.id)");
   const key = id => w.eval("contentKey(liftById('" + id + "')) + liftById('" + id + "').active");
@@ -418,7 +420,7 @@ test("templates and saved workouts respect exclusions; history doesn't change", 
   eq(localStorage.getItem(P + "sessions"), history);
 });
 
-test("excluding or deleting from the edit form clears it from results", async () => {
+trainerTest("excluding or deleting from the edit form clears it from results", async () => {
   const w = await open();
   w.go("generate"); w.generateWorkout();
   const id = state(w).workoutResult[0];
@@ -550,11 +552,12 @@ test("published app opens with no signal, updates, and ignores wifi sign-in page
   await mode("release="); 
 });
 
-(async () => {
+async function runAll(){
   const results = [];
   for(const t of tests){
     if(ONLY && !t.name.includes(ONLY)) continue;
     errors = [];
+    await fetch("/__published", { method:"POST", body:"" });
     try{
       await Promise.race([t.fn(), sleep(15000).then(() => { throw new Error("test timed out"); })]);
       if(errors.length) throw new Error("page errors: " + errors.join("; "));
@@ -562,4 +565,4 @@ test("published app opens with no signal, updates, and ignores wifi sign-in page
     }catch(e){ results.push({ name:t.name, ok:false, error:String(e && e.message || e) }); }
   }
   await fetch("/__result", { method:"POST", body:JSON.stringify(results) });
-})();
+}
