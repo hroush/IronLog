@@ -2201,7 +2201,12 @@ function laterPair(ownId, theirId){ state.laterPairs.push(ownId + "|" + theirId)
 function sameExercise(ownId, theirId){
   const own = liftById(ownId), theirs = liftById(theirId);
   if(!own || !theirs) return;
-  if(!confirm("Combine \"" + own.name + "\" into \"" + showName(theirs) + "\"? This can't be undone.")) return;
+  // Their description joins "My notes", which holds only so much.
+  const extra = own.description.trim(), has = theirs.myNotes || "";
+  const add = !!extra && extra !== theirs.description.trim() && !has.includes(extra);
+  const notes = add ? [has, extra].filter(Boolean).join("\n\n") : has;
+  const cut = cleanNotes(notes).length < notes.trim().length ? " Your notes would be too long, so the end will be cut off." : "";
+  if(!confirm("Combine \"" + own.name + "\" into \"" + showName(theirs) + "\"? This can't be undone." + cut)) return;
   const data = JSON.parse(JSON.stringify({ sessions:state.sessions, workouts:state.workouts, draft:state.draft, history:state.history, lifts:state.lifts }));
   moveRefs(data, ownId, theirId);
   data.lifts = data.lifts.filter(l => l.id !== ownId);
@@ -2209,10 +2214,7 @@ function sameExercise(ownId, theirId){
   target.active = own.active && theirs.active ? 1 : 0;
   // Their name and description for it aren't lost.
   const nick = target.nick || (worthKeeping(own.name) && normName(own.name) !== normName(target.name) ? own.name : "");
-  const extra = own.description.trim();
-  const has = target.myNotes || "";
-  const add = extra && extra !== target.description.trim() && !has.includes(extra);
-  setMine(target, nick, add ? [has, extra].filter(Boolean).join("\n\n") : has);
+  setMine(target, nick, notes);
   const pairs = [[K_SESSIONS,"sessions"], [K_WORKOUTS,"workouts"], [K_DRAFT,"draft"], [K_HISTORY,"history"], [K_LIFTS,"lifts"]]
     .filter(([key, name]) => JSON.stringify(data[name]) !== JSON.stringify(state[name]))
     .map(([key, name]) => [key, data[name]]);
@@ -3233,7 +3235,7 @@ function renderLiftHistory(){
 function fillSettingsHTML(){
   const f = state.settings.fill, unit = unitLabel(), step = f[unit];
   const num = (key, label, value) => `<label for="fill_${key}">${label}</label>
-    <input type="text" inputmode="decimal" id="fill_${key}" value="${value}" oninput="setFill('${key}', this.value)" onchange="render()">`;
+    <input type="text" inputmode="decimal" id="fill_${key}" value="${value}" oninput="setFill('${key}', this.value)" onchange="showFill('${key}', this)">`;
   return `<label>Suggested weight</label>
     <div class="field-row">
       <input type="checkbox" id="fill_on" ${f.on ? "checked" : ""} onchange="setFillOn(this.checked)">
@@ -3261,7 +3263,21 @@ function setFill(key, text){
   state.settings.fill = clean;
   saveSettings();
 }
-function setFillOn(on){ state.settings.fill.on = on ? 1 : 0; saveSettings(); render(); }
+// Leaving a box shows what was kept. Only that box changes: redrawing the page
+// here would swallow the tap that moved away from it.
+function showFill(key, el){
+  const f = state.settings.fill;
+  el.value = key === "small" || key === "big" || key === "at" ? f[unitLabel()][key] : f[key];
+}
+function setFillOn(on){
+  state.settings.fill.on = on ? 1 : 0;
+  saveSettings();
+  if(!on && state.draft){
+    state.draft.entries.forEach(e => e.sets.forEach(s => { delete s.sug; }));
+    persistDraft();
+  }
+  render();
+}
 function resetFill(){
   const on = state.settings.fill.on;
   state.settings.fill = normalizeFill({ on });

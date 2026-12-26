@@ -344,3 +344,49 @@ trainerTest("the trainer app never takes in a client's name or notes", async () 
   w.handleBackupText(JSON.stringify(b)); w.applyRestore("replace");
   ok(!localStorage.getItem(P + "lifts").match(/Secret|sore knee/));
 });
+
+test("leaving a settings box doesn't redraw the page", async () => {
+  const w = await open();
+  w.go("settings");
+  const box = q(w, "#fill_reps"), next = q(w, "#fill_secs"), button = qa(w, "button").at(-1);
+  for(const [typed, shown] of [["7", "7"], ["0", "7"]]){
+    type(w, box, typed); box.dispatchEvent(new w.Event("change", { bubbles:true }));
+    eq(box.value, shown);
+    ok(box.isConnected && next.isConnected && button.isConnected, "redrawn");
+  }
+});
+test("turning suggestions off clears them from the workout in progress", async () => {
+  const w = await open();
+  history(w, "deadlift", "2026-01-01", "50x10");
+  freestyle(w, ["deadlift"]);
+  w.go("settings"); w.setFillOn(false); w.resumeSession();
+  eq([weights(w)[0], state(w).draft.entries[0].sets[0].sug], ["", undefined]);
+});
+test("a suggestion survives another copy's writes, and junk is dropped", async () => {
+  let w = await open();
+  history(w, "deadlift", "2026-01-01", "50x10"); w.eval("persist(K_SESSIONS, state.sessions)");
+  freestyle(w, ["deadlift"]);
+  w.resync();
+  eq(weights(w)[0], "60");
+  const d = JSON.parse(localStorage.getItem(P + "draft"));
+  d.entries[0].sets = [{ weight:"", reps:"", sug:"<img src=x>" }, { weight:"", reps:"", sug:5 }, { weight:"40", reps:"", sug:"60" }];
+  localStorage.setItem(P + "draft", JSON.stringify(d));
+  w.resync();
+  eq(state(w).draft.entries[0].sets.map(s => s.sug), [undefined, undefined, undefined]);
+});
+test("the popup's Close button leaves Back working", async () => {
+  const w = await open();
+  w.go("search", { searchQuery:"plank" });
+  q(w, ".lift-row .info-btn").click(); tap(w, "Close");
+  await sleep(100);
+  ok(!q(w, ".info-modal"));
+  w.history.back();
+  await until(() => state(w).page === "home", "one Back goes home");
+});
+clientTest("combining warns before notes would be cut off", async () => {
+  const w = await open();
+  const own = addOwn(w, "Sled Shove");
+  w.eval("liftById('" + own.id + "').description = 'd'.repeat(500); liftById('deadlift').myNotes = 'n'.repeat(1800); saveLifts(state.lifts)");
+  w.confirmAnswer = false; w.sameExercise(own.id, "deadlift");
+  ok(w.asked.at(-1).includes("cut off"));
+});
