@@ -1,0 +1,197 @@
+"""Turns workout sheets (CSV) into a backup file that Iron Log can merge in.
+
+    py tools/import_sheet.py day1.csv day2.csv ...
+    py tools/import_sheet.py day4.csv --match "glute outer=Cable Glute Kickback"
+
+One file per workout day. The first row is the workout's name followed by each
+exercise name above its two columns (weight, reps or seconds). Every other row
+is a date (month/day) and those pairs, one first set per exercise.
+
+Load the result in the app with Back Up & Share > Restore > MERGE, not Replace.
+Importing the same sheet again adds only the rows that are new.
+"""
+import argparse, csv, datetime, json, pathlib, re, sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+# Sheet wording that differs from the app's names.
+ALIASES = {"back squat": "barbell back squat"}
+MUSCLES = ["chest", "back", "shoulders", "biceps", "triceps", "forearms", "abs",
+           "quads", "hamstrings", "glutes", "calves"]
+# A guess for exercises the app doesn't have; it can be changed in the app.
+GUESS = [("leg extension", "quads"), ("leg curl", "hamstrings"), ("glute", "glutes"),
+         ("calf", "calves"), ("squat", "quads")]
+
+
+def norm(name):
+    words = re.sub(r"[^a-z0-9]+", " ", name.lower()).split()
+    return " ".join(w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in words)
+
+
+def slug(name):
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "item"
+
+
+def app_lifts(app=ROOT / "iron-log.html"):
+    source = app.read_text(encoding="utf-8")
+    start = source.index("const PUBLISHED = ", source.index("/*PUBLISHED-START*/")) + len("const PUBLISHED = ")
+    return json.JSONDecoder().raw_decode(source[start:])[0]["lifts"]
+
+
+def own_lift(name):
+    lift = {"id": "ximp-" + slug(name), "name": " ".join(w.capitalize() for w in name.split()),
+            "description": "", "tags": ["strength", "stability"] if "hold" in norm(name).split() else ["strength"],
+            "movement_type": "isolated", "single_side": 0, "equipment": "machine", "support": 0, "active": 1}
+    lift.update({m: 0 for m in MUSCLES})
+    for words, muscle in GUESS:
+        if words in norm(name):
+            lift[muscle] = 1
+            break
+    return lift
+
+
+def number(text, where, problems):
+    text = text.strip().replace(",", ".")
+    if not text:
+        return None
+    try:
+        value = float(text)
+    except ValueError:
+        problems.append(f"{where}: \"{text}\" is not a number, left out")
+        return None
+    return int(value) if value == int(value) else value
+
+
+def read_sheet(path):
+    """Returns (workout name, [(exercise, column)], [(row number, month, day, cells)])."""
+    with open(path, encoding="utf-8-sig", errors="replace", newline="") as f:
+        rows = list(csv.reader(f))
+    if not rows:
+        sys.exit(f"{path} is empty.")
+    head = rows[0]
+    title = " ".join(head[0].split()).title() or pathlib.Path(path).stem
+    columns = [(head[i].strip(), i) for i in range(1, len(head)) if head[i].strip()]
+    dated = []
+    for n, cells in enumerate(rows[1:], 2):
+        if not any(c.strip() for c in cells):
+            continue
+        m = re.fullmatch(r"\s*(\d{1,2})\s*[/\\-]\s*(\d{1,2})\s*", cells[0])
+        if not m:
+            sys.exit(f"{path} row {n}: \"{cells[0]}\" is not a month/day date.")
+        dated.append((n, int(m.group(1)), int(m.group(2)), cells))
+    return title, columns, dated
+
+
+def add_years(dated, today, path):
+    """Rows are in order and end in the past year, so count back from the last."""
+    out, year, later = [], today.year, (today.month, today.day)
+    for n, month, day, cells in reversed(dated):
+        if (month, day) > later:
+            year -= 1
+        later = (month, day)
+        try:
+            out.append((n, datetime.date(year, month, day), cells))
+        except ValueError:
+            sys.exit(f"{path} row {n}: {month}/{day}/{year} is not a real date.")
+    return out[::-1]
+
+
+def convert(paths, matches=None, today=None, lifts=None):
+    today = today or datetime.date.today()
+    lifts = app_lifts() if lifts is None else lifts
+    by_name = {norm(l["name"]): l for l in lifts}
+    matches = {norm(k): v for k, v in (matches or {}).items()}
+    new, sessions, workouts, problems, used = {}, [], [], [], {}
+
+    def find(name):
+        key = norm(name)
+        if key in matches:
+            found = by_name.get(norm(matches[key]))
+            if not found:
+                sys.exit(f"The app has no exercise called \"{matches[key]}\".")
+        else:
+            found = by_name.get(ALIASES.get(key, key))
+        if not found:
+            found = new.setdefault(key, own_lift(name))
+        used[name] = found
+        return found
+
+    for path in paths:
+        title, columns, dated = read_sheet(path)
+        day = slug(title)
+        if any(w["id"] == "imp-" + day for w in workouts):
+            sys.exit(f"Two files are both called \"{title}\" in their first cell.")
+        exercises = [(find(name), column) for name, column in columns]
+        workouts.append({"id": "imp-" + day, "name": title,
+                         "items": [{"liftId": l["id"], "name": l["name"]} for l, _ in exercises]})
+        recent, seen = {}, {}
+        previous = None
+        for row, date, cells in add_years(dated, today, path):
+            where = f"{title} row {row} ({date.isoformat()})"
+            if previous and (date - previous).days > 120:
+                problems.append(f"{where}: {(date - previous).days} days after the row before; check the dates")
+            previous = date
+            entries = []
+            for slot, (lift, column) in enumerate(exercises):
+                pair = [cells[i] if i < len(cells) else "" for i in (column, column + 1)]
+                weight, reps = (number(v, f"{where} {lift['name']}", problems) for v in pair)
+                if not weight and not reps:
+                    continue
+                if reps is None:
+                    problems.append(f"{where} {lift['name']}: weight {weight} with no reps")
+                if weight:
+                    last = recent.setdefault(lift["id"], [])
+                    usual = sorted(last)[len(last) // 2] if len(last) >= 3 else None
+                    if usual and not 0.6 <= weight / usual <= 1.6:
+                        problems.append(f"{where} {lift['name']}: {weight} lb, usually about {usual}")
+                    recent[lift["id"]] = (last + [weight])[-5:]
+                entries.append({"slot": slot, "plannedLiftId": lift["id"], "plannedName": lift["name"],
+                                "liftId": lift["id"], "name": lift["name"],
+                                "sets": [{"weight": weight, "reps": reps}]})
+            if not entries:
+                continue
+            seen[date] = seen.get(date, 0) + 1
+            suffix = "" if seen[date] == 1 else f"-{seen[date]}"
+            noon = datetime.datetime(date.year, date.month, date.day, 12)
+            sessions.append({"id": f"imp-{day}-{date.isoformat()}{suffix}", "date": date.isoformat(),
+                             "workoutId": "imp-" + day, "workoutName": title, "unit": "lb",
+                             "createdAt": int(noon.timestamp() * 1000) + seen[date], "entries": entries})
+
+    backup = {"app": "iron-log", "backupVersion": 1, "schemaVersion": 2, "build": "client",
+              "exportedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "settings": {"unit": "lb"}, "library": {"seedRev": 1},
+              "lifts": list(new.values()), "workouts": workouts, "sessions": sessions, "presets": []}
+    return backup, used, problems
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("files", nargs="+")
+    ap.add_argument("--match", action="append", default=[], metavar="SHEET=APP",
+                    help="use an app exercise for a name in the sheet")
+    ap.add_argument("--out", help="where to write (default: next to the first sheet)")
+    args = ap.parse_args()
+    bad = [m for m in args.match if "=" not in m]
+    if bad:
+        ap.error("--match needs SHEET=APP")
+    backup, used, problems = convert(args.files, dict(m.split("=", 1) for m in args.match))
+    if not backup["sessions"]:
+        sys.exit("No workouts found.")
+    out = pathlib.Path(args.out) if args.out else \
+        pathlib.Path(args.files[0]).resolve().parent / f"iron-log-backup-import-{datetime.date.today()}.txt"
+    out.write_text(json.dumps(backup), encoding="utf-8")
+    print("Exercises:")
+    for name, lift in used.items():
+        how = "added as your own" if lift["id"].startswith("ximp-") else "app exercise"
+        print(f"  {name} -> {lift['name']} ({how})")
+    dates = sorted(s["date"] for s in backup["sessions"])
+    print(f"{len(backup['sessions'])} workouts, {dates[0]} to {dates[-1]}; saved workouts: "
+          + ", ".join(w["name"] for w in backup["workouts"]))
+    if problems:
+        print(f"Worth checking ({len(problems)}; imported as written unless it says left out):")
+        for p in problems:
+            print("  " + p)
+    print(f"Written to {out}\nLoad it with Back Up & Share > Restore > MERGE (not Replace).")
+
+
+if __name__ == "__main__":
+    main()
