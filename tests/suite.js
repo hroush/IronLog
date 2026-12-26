@@ -148,9 +148,10 @@ test("built-in lifts can't be deleted; your own can", async () => {
   w.openLiftForm({ id:"plank" });
   ok(!text(w).includes("Delete Lift"));
   w.openLiftForm({ prefill:"Mine" }); q(w, "#prim_abs").checked = true; w.saveLiftForm();
-  w.openLiftForm({ id:"mine" }); w.deleteLiftForm();
+  const made = state(w).lifts.find(l => l.name === "Mine").id;
+  w.openLiftForm({ id:made }); w.deleteLiftForm();
   w = await reload();
-  ok(!state(w).lifts.some(l => l.id === "mine"));
+  ok(!state(w).lifts.some(l => l.id === made));
   ok(state(w).lifts.some(l => l.id === "plank"));
 });
 trainerTest("calf raise fix applies once and respects your changes", async () => {
@@ -375,7 +376,7 @@ test("finishing a workout, Back does not reopen it", async () => {
 test("one tap excludes a lift and it stays excluded", async () => {
   let w = await open();
   w.go("search", { searchQuery:"plank" });
-  qa(w, ".lift-row").find(r => r.querySelector(".name").textContent === "Plank").querySelector("button").click();
+  qa(w, ".lift-row").find(r => r.querySelector(".name").textContent === "Plank").querySelector(".inc-btn").click();
   eq([state(w).page, w.liftById("plank").active], ["search", 0]);
   w = await reload();
   eq(w.liftById("plank").active, 0);
@@ -427,9 +428,11 @@ trainerTest("excluding or deleting from the edit form clears it from results", a
   w.openLiftForm({ id }); q(w, "#f_active").checked = false; w.saveLiftForm();
   eq([state(w).workoutResult.includes(id), state(w).workoutResult.length], [false, 5]);
   w.go("home"); w.openLiftForm({ prefill:"Mine" }); q(w, "#prim_abs").checked = true; w.saveLiftForm();
-  w.go("generate"); state(w).workoutResult = ["mine"]; w.render();
-  w.openLiftForm({ id:"mine" }); w.deleteLiftForm();
-  ok(!state(w).workoutResult.includes("mine"), "deleted lift still listed");
+  const made = state(w).lifts.find(l => l.name === "Mine").id;
+  w.go("generate"); state(w).workoutResult = [made]; w.render();
+  w.openLiftForm({ id:made }); w.deleteLiftForm();
+  ok(!w.liftById(made));
+  ok(!state(w).workoutResult.includes(made), "deleted lift still listed");
 });
 test("a pick after the workout changed elsewhere is refused", async () => {
   const w = await open();

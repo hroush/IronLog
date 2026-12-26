@@ -146,13 +146,21 @@
     border:1px solid var(--border); border-radius:6px; padding:12px 14px; margin-bottom:10px;
   }
   .result-row .info{flex:1; min-width:0;}
-  .name-row{display:flex; align-items:center; gap:7px;}
+  .name-row{display:block;}
+  .name-row .info-btn{margin-left:7px; vertical-align:text-bottom;}
   .result-row .name{font-weight:700; font-size:15.5px; text-decoration:underline;
     text-decoration-color:var(--accent); text-underline-offset:3px; cursor:pointer;}
   .info-btn{background:none; border:1px solid var(--border); color:var(--text-dim);
     border-radius:50%; width:20px; height:20px; min-width:20px; font-size:12px; line-height:1;
     cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:0;}
   .info-btn:active{color:var(--accent); border-color:var(--accent);}
+  .info-btn{position:relative; flex-shrink:0;}
+  .info-btn::after{content:""; position:absolute; inset:-12px;}
+  .their-name{font-size:12px; color:var(--text-dim); margin-top:1px;}
+  .lift-row .info{flex:1; min-width:0;}
+  .result-row.wrap{flex-wrap:wrap;}
+  .notes{white-space:pre-wrap; overflow-wrap:anywhere;}
+  .set-grid input.sug{border:1px dashed var(--accent);}
   .result-row .meta{font-size:12px; color:var(--text-dim); margin-top:3px; text-transform:capitalize;}
   .reroll{background:none; border:1px solid var(--border); color:var(--text-dim);
     border-radius:50%; width:32px; height:32px; font-size:15px; cursor:pointer;}
@@ -200,7 +208,7 @@
   .entry-card{background:var(--surface); border:1px solid var(--border); border-radius:8px;
     padding:14px; margin-bottom:14px;}
   .entry-head{display:flex; justify-content:space-between; align-items:flex-start; gap:8px;}
-  .entry-title{display:flex; align-items:center; gap:7px; min-width:0; flex-wrap:wrap;}
+  .entry-title{min-width:0;}
   .entry-name{font-weight:800; font-size:16px;}
   .entry-actions{display:flex; gap:6px; flex-shrink:0;}
   .icon-btn{background:none; border:1px solid var(--border); color:var(--text-dim); border-radius:6px;
@@ -535,7 +543,7 @@ function normalizeLibrary(v){
   const num = x => typeof x === "number" && x > 0 ? x : 0;
   const map = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
   const list = x => Array.isArray(x) ? x.filter(i => typeof i === "string") : [];
-  return { seedRev:num(o.seedRev), rev:num(o.rev), notSame:list(o.notSame), conflicts:list(o.conflicts), ask:list(o.ask),
+  return { seedRev:num(o.seedRev), rev:num(o.rev), notSame:list(o.notSame), conflicts:list(o.conflicts),
     base:map(o.base), exported:map(o.exported),
     notice: o.notice && typeof o.notice === "object" ? o.notice : null };
 }
@@ -593,8 +601,22 @@ function normalizeLift(l){
   if(typeof l.description !== "string") l.description = "";
   if(typeof l.name !== "string") l.name = "Unnamed Lift";
   l.id = cleanId(l.id);   // blank ids are filled in by repairIds()
+  setMine(l, l.nick, l.myNotes);
   return l;
 }
+// A client's own name and notes for one of the trainer's lifts. They only
+// exist in the client app, and never on a client's own lift.
+function cleanNick(v){ return typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 80) : ""; }
+function cleanNotes(v){ return typeof v === "string" ? v.replace(/\r\n?/g, "\n").trim().slice(0, 2000) : ""; }
+function setMine(l, nick, notes){
+  const keep = CLIENT_MODE && !!l.t;
+  const n = keep ? cleanNick(nick) : "", m = keep ? cleanNotes(notes) : "";
+  if(n) l.nick = n; else delete l.nick;
+  if(m) l.myNotes = m; else delete l.myNotes;
+  return l;
+}
+// An old name is worth keeping as "My name" if it says something.
+function worthKeeping(name){ return !!normName(name) && name !== "Unnamed Lift"; }
 function loadLifts(){
   const { raw, value } = readStore(K_LIFTS);
   if(raw === null){
@@ -697,6 +719,21 @@ function normalizeSession(s){
 }
 function loadWorkouts(){ return loadList(K_WORKOUTS, normalizeWorkout); }
 function loadSessions(){ return loadList(K_SESSIONS, normalizeSession); }
+// The numbers behind the suggested weight.
+const FILL_DEFAULT = { on:1, reps:10, secs:20, first:1, lb:{ small:5, big:10, at:50 }, kg:{ small:2.5, big:5, at:25 } };
+function normalizeFill(v){
+  const o = v && typeof v === "object" ? v : {};
+  const num = (x, d, min, max, whole) =>
+    typeof x === "number" && x >= min && x <= max && (!whole || Math.floor(x) === x) ? x : d;
+  const steps = (x, d) => {
+    const s = x && typeof x === "object" ? x : {};
+    return { small:num(s.small, d.small, 0.01, 100), big:num(s.big, d.big, 0.01, 100), at:num(s.at, d.at, 0, 2000) };
+  };
+  return { on: o.on === 0 || o.on === false ? 0 : 1,
+    reps: num(o.reps, FILL_DEFAULT.reps, 1, 100, true), secs: num(o.secs, FILL_DEFAULT.secs, 1, 600, true),
+    first: num(o.first, FILL_DEFAULT.first, 1, 20, true),
+    lb: steps(o.lb, FILL_DEFAULT.lb), kg: steps(o.kg, FILL_DEFAULT.kg) };
+}
 function loadSettings(){
   const v = readStore(K_SETTINGS).value;
   const s = v && typeof v === "object" ? v : {};
@@ -706,7 +743,8 @@ function loadSettings(){
     tipDismissed: !!s.tipDismissed,
     name: typeof s.name === "string" ? s.name.slice(0, 60) : "",
     lastBackup: num(s.lastBackup),
-    remindAfter: num(s.remindAfter)
+    remindAfter: num(s.remindAfter),
+    fill: normalizeFill(s.fill)
   };
 }
 function saveSettings(){ return persist(K_SETTINGS, state.settings); }
@@ -717,10 +755,11 @@ function loadDraft(){
   if(raw === null) return null;
   if(!d || typeof d !== "object" || !Array.isArray(d.entries)){ if(raw !== "null") keepDamaged(K_DRAFT, raw); return null; }
   d.entries = d.entries.filter(isEntry).map(e => {
-    const out = normalizeEntry(e, x => ({
-      weight: x.weight != null ? String(x.weight) : "",
-      reps: x.reps != null ? String(x.reps) : ""
-    }));
+    const out = normalizeEntry(e, x => {
+      const set = { weight: x.weight != null ? String(x.weight) : "", reps: x.reps != null ? String(x.reps) : "" };
+      if(set.weight === "" && typeof x.sug === "string" && /^[0-9]+(\.[0-9]+)?$/.test(x.sug)) set.sug = x.sug;
+      return set;
+    });
     if(!out.sets.length) out.sets = [{weight:"", reps:""}];
     return out;
   });
@@ -803,12 +842,6 @@ function strHash(s){
 }
 // The trainer's copy also tracks whether a lift is offered to clients.
 function libHash(l, offered){ return strHash(contentKey(l) + offered); }
-function freeId(wanted, lifts){
-  const taken = new Set(lifts.map(l => l.id).concat(PUBLISHED.lifts.map(p => p.id)));
-  let id = wanted, n = 1;
-  while(taken.has(id)) id = wanted + "-" + (++n);
-  return id;
-}
 // Points everything logged or saved under one lift id at another.
 function moveRefs(data, from, to){
   const swap = o => {
@@ -822,52 +855,39 @@ function moveRefs(data, from, to){
 }
 function copyLift(l){ return JSON.parse(JSON.stringify(l)); }
 // Brings a client's lifts up to the published list. Changes "data" in place and
-// never removes a lift, a set or a row.
+// never removes a lift, a set or a row. The same id is the same exercise.
 function applyPublishedClient(data, fromTrainer){
   const published = new Map(PUBLISHED.lifts.map(p => [p.id, p]));
-  const firstNames = new Map(RAW_SEED_LIFTS.map(l => [l.id, l.name]));
+  const original = new Map(RAW_SEED_LIFTS.map(l => [l.id, l]));
   const report = { added:[], changed:[], retired:[] };
-  const mine = [];
-  data.lifts.forEach(l => {
-    delete l.offered;
-    if(l.t) return;
-    const p = published.get(l.id);
-    if(!p){ if(firstNames.has(l.id)) l.t = 1; return; }
-    const first = firstNames.get(l.id);
-    // Versions before this one let a client edit a built-in lift. A renamed one
-    // is kept as their own exercise; so is their own lift that happens to share
-    // a new id.
-    const theirs = fromTrainer ? false
-      : first === undefined ? true
-      : !sameName(l.name, first) && !sameName(l.name, p.name);
-    if(!theirs){ l.t = 1; return; }
-    const id = freeId(l.id + "-mine", data.lifts);
-    moveRefs(data, l.id, id);
-    if(first !== undefined){
-      mine.push({ id:l.id, active:l.active });
-      // A renamed one may look nothing like the original, so remember to ask.
-      if(data.library) data.library.ask = data.library.ask.concat(id + "|" + l.id);
-    }
-    l.id = id;
-  });
-  mine.forEach(m => {
-    const l = copyLift(SEED_LIFTS.find(x => x.id === m.id));
-    l.active = m.active;
-    data.lifts.push(l);
-  });
   data.lifts = data.lifts.map(l => {
-    const p = l.t && published.get(l.id);
-    if(!p) return l;
+    delete l.offered;
+    const p = published.get(l.id);
+    if(!p){ if(original.has(l.id)) l.t = 1; return l; }
     const next = Object.assign(copyLift(p), { t:1, active:l.active });
-    if(next.retired && !l.retired) report.retired.push(next.name);
-    else if(contentKey(next) !== contentKey(l)) report.changed.push(next.name);
+    let nick = l.nick, notes = l.myNotes, before = l;
+    // Versions before this one let a client edit a built-in lift. A new name
+    // becomes "My name" and a new description "My notes".
+    if(!l.t && !fromTrainer){
+      const first = original.get(l.id);
+      const differs = (a, b) => normName(a) !== normName(b);
+      if(worthKeeping(l.name) && differs(l.name, p.name) && (!first || differs(l.name, first.name))){
+        nick = l.name;
+        before = Object.assign({}, l, { name: next.name });   // a rename alone is no news
+      }
+      const d = l.description.trim();
+      if(d && d !== String(p.description || "").trim() && (!first || d !== String(first.description || "").trim())) notes = d;
+    }
+    setMine(next, nick, notes);
+    if(next.retired && !l.retired) report.retired.push(next.id);
+    else if(contentKey(next) !== contentKey(before)) report.changed.push(next.id);
     return next;
   });
   const have = new Set(data.lifts.map(l => l.id));
   SEED_LIFTS.forEach(p => {
     if(have.has(p.id)) return;
     data.lifts.push(copyLift(p));
-    if(!p.retired) report.added.push(p.name);
+    if(!p.retired) report.added.push(p.id);
   });
   return report;
 }
@@ -1055,7 +1075,11 @@ function formSnapshot(){
 }
 function formDirty(){ return formBase[state.page] !== undefined && formSnapshot() !== formBase[state.page]; }
 function onBack(){
-  if(overlayOpen()){ closeOverlays(); render(); return; }
+  if(overlayOpen()){
+    const only = state.modalLift && !(state.swapPrompt || state.textSheet || state.restorePrompt || state.importPrompt || state.backupConfirm);
+    if(only) closeModal(); else { closeOverlays(); render(); }
+    return;
+  }
   if(navStack.length <= 1){ syncHistory(); return; }
   if(formDirty() && !confirm("Discard your changes?")){ syncHistory(); return; }
   navStack.pop();
@@ -1097,6 +1121,12 @@ function slugify(name, existingIds){
   let id = base, n = 1;
   while(existingIds.has(id)){ id = base + "-" + (++n); }
   return id;
+}
+
+// The trainer's new lifts get "t_" ids, which no lift a client made in an
+// earlier version can have, so the two are never taken for each other.
+function trainerId(name, taken){
+  return "t_" + slugify(name, new Set(taken.map(id => id.replace(/^t_/, ""))));
 }
 
 // ---------- WORKOUT GENERATION ----------
@@ -1312,7 +1342,7 @@ function dropFromGenerated(id){
 function excludeFromResult(id){
   const l = liftById(id);
   if(!l || !setLiftActive(id, false)) return;
-  showToast(l.name + " excluded - turn it back on in your lift list");
+  showToast(showName(l) + " excluded - turn it back on in your lift list");
   render();
 }
 
@@ -1483,7 +1513,7 @@ function planImport(text){
     let id = cleanId(obj.id);
     if(!id){
       id = byName.get(obj.name.toLowerCase());
-      if(!id || used.has(id)) id = slugify(obj.name, taken);
+      if(!id || used.has(id)) id = trainerId(obj.name, Array.from(taken));
     }
     if(used.has(id)){ fail("the id \"" + id + "\" is used twice"); return; }
     used.add(id); taken.add(id);
@@ -1558,9 +1588,7 @@ function renderImportPrompt(){
        ${p.added.length + p.changed.length + p.removed.length + p.excluded.length ? "" : "<p>No differences from your library.</p>"}
        ${p.warnings.slice(0, 5).map(w => `<p>${esc(w)}</p>`).join("")}
        <button class="primary" onclick="applyImport()">Import</button>`;
-  return `<div class="modal-backdrop" onclick="if(event.target===this) cancelImport()">
-    <div class="modal-sheet">${body}<button class="modal-close" onclick="cancelImport()">Cancel</button></div>
-  </div>`;
+  return sheet(`${body}<button class="modal-close" onclick="cancelImport()">Cancel</button>`, "cancelImport()");
 }
 // Excel often saves CSV in the Windows code page rather than UTF-8.
 function decodeText(buffer){
@@ -1618,8 +1646,7 @@ function applyPreset(id){
 function renderGenerate(){
   const typeOptions = Object.entries(WORKOUT_TYPES).map(([k,v])=>
     `<option value="${k}" ${state.workoutType===k?"selected":""}>${v.label}</option>`).join("");
-  const presetOptions = `<option value="">&mdash; No Preset (any equipment) &mdash;</option>` +
-    state.presets.map(p=>`<option value="${p.id}" ${state.activePresetId===p.id?"selected":""}>${esc(p.name)}</option>`).join("");
+  const presetOptions = presetOptionList(state.activePresetId);
   const pool = poolForGeneration();
 
   let tagPickerHTML = "";
@@ -1645,18 +1672,10 @@ function renderGenerate(){
       state.workoutResult.map((id,idx)=>{
         const l = liftById(id);
         if(!l) return "";
-        return `<div class="result-row">
-          <div class="plate">${idx+1}</div>
-          <div class="info">
-            <div class="name-row">
-              <span class="name" onclick="openLiftForm({id:'${l.id}'})">${esc(l.name)}</span>
-              <button class="info-btn" onclick='openModal("${l.id}")' title="View description">&#9432;</button>
-            </div>
-            <div class="meta">${esc(l.equipment)} &middot; ${esc(l.movement_type)}</div>
-            <button class="link-btn" onclick="excludeFromResult('${l.id}')">Don't use this</button>
-          </div>
-          <button class="reroll" onclick="rerollOne(${idx})" title="Swap this lift">&#8635;</button>
-        </div>`;
+        return exRow(l.id, { cls:"result-row", lead:`<div class="plate">${idx+1}</div>`, tap:`openLiftForm({id:'${l.id}'})`,
+          meta:`${esc(l.equipment)} &middot; ${esc(l.movement_type)}`,
+          below:`<button class="link-btn" onclick="excludeFromResult('${l.id}')">Don't use this</button>`,
+          actions:`<button class="reroll" onclick="rerollOne(${idx})" title="Swap this lift">&#8635;</button>` });
       }).join("") + `<button class="primary" onclick="saveGeneratedAsWorkout()">Save as Workout</button>`;
   }
   return `
@@ -1686,26 +1705,22 @@ function searchResultsHTML(){
   const f = state.searchFilters;
   const matches = state.lifts.filter(l=>{
     if(l.retired) return false;
-    if(q && !l.name.toLowerCase().includes(q)) return false;
+    if(!matchesQuery(l, q)) return false;
     if(f.tag && !l.tags.includes(f.tag)) return false;
     if(f.equipment && l.equipment !== f.equipment) return false;
     if(f.muscle && !(l[f.muscle]===1 || l[f.muscle]===2)) return false;
     if(f.excluded && l.active) return false;
     return true;
-  }).sort((a,b)=>a.name.localeCompare(b.name));
+  }).sort((a,b)=>showName(a).localeCompare(showName(b)));
   const nOff = state.lifts.filter(l => !l.retired && !l.active).length;
   const offRow = (nOff || f.excluded)
     ? `<button class="secondary" style="margin:0 0 10px;" onclick="toggleExcludedOnly()">${f.excluded ? "Show all lifts" : nOff + " excluded &mdash; show them"}</button>` : "";
   if(matches.length){
-    return offRow + matches.map(l=>`
-      <div class="lift-row" onclick="openLiftForm({id:'${l.id}'})">
-        <div>
-          <div class="name">${esc(l.name)}${CLIENT_MODE && !l.t ? ` <span class="yours">Yours</span>` : ""}</div>
-          <div class="meta">${esc(l.tags.join(", "))} &middot; ${esc(l.equipment)}</div>
-        </div>
-        <button class="inc-btn${l.active ? "" : " off"}" aria-pressed="${l.active ? "true" : "false"}"
-          onclick="event.stopPropagation(); toggleLift('${l.id}')">${l.active ? "Included" : "Excluded"}</button>
-      </div>`).join("");
+    return offRow + matches.map(l => exRow(l.id, {
+      rowTap:`openLiftForm({id:'${l.id}'})`, noState:true,
+      meta:`${esc(l.tags.join(", "))} &middot; ${esc(l.equipment)}`,
+      actions:`<button class="inc-btn${l.active ? "" : " off"}" aria-pressed="${l.active ? "true" : "false"}"
+        onclick="event.stopPropagation(); toggleLift('${l.id}')">${l.active ? "Included" : "Excluded"}</button>` })).join("");
   }
   if(q && !f.tag && !f.equipment && !f.muscle && !f.excluded){
     return offRow + `<p class="empty-note">No lift found matching "${esc(state.searchQuery)}".</p>
@@ -1721,12 +1736,9 @@ function toggleExcludedOnly(){ state.searchFilters.excluded = !state.searchFilte
 function renderSearch(){
   const f = state.searchFilters;
   const hasFilters = f.tag || f.equipment || f.muscle;
-  const tagOpts = `<option value="">Tag: All</option>` + allTags().map(t=>
-    `<option value="${esc(t)}" ${f.tag===t?"selected":""}>${esc(tagLabel(t))}</option>`).join("");
-  const eqOpts = `<option value="">Equipment: All</option>` + EQUIPMENT.map(e=>
-    `<option value="${e}" ${f.equipment===e?"selected":""}>${e[0].toUpperCase()+e.slice(1)}</option>`).join("");
-  const muscleOpts = `<option value="">Muscle: All</option>` + MUSCLES.map(m=>
-    `<option value="${m}" ${f.muscle===m?"selected":""}>${m[0].toUpperCase()+m.slice(1)}</option>`).join("");
+  const tagOpts = `<option value="">Tag: All</option>` + optionList(allTags(), f.tag, tagLabel);
+  const eqOpts = `<option value="">Equipment: All</option>` + optionList(EQUIPMENT, f.equipment, cap);
+  const muscleOpts = `<option value="">Muscle: All</option>` + optionList(MUSCLES, f.muscle, cap);
 
   return `
   ${topbar("Search Lifts", "home")}
@@ -1768,7 +1780,7 @@ function renderEdit(){
     </div>`).join("");
   // A lift with equipment outside the list keeps it unless it is changed here.
   const eqList = EQUIPMENT.includes(equipment) ? EQUIPMENT : EQUIPMENT.concat([equipment]);
-  const eqOptions = eqList.map(e=>`<option value="${esc(e)}" ${equipment===e?"selected":""}>${esc(e)}</option>`).join("");
+  const eqOptions = optionList(eqList, equipment);
   const primGrid = MUSCLES.map(m=>`
     <div class="field-row">
       <input type="checkbox" id="prim_${m}" ${primary.includes(m)?"checked":""}>
@@ -1838,8 +1850,7 @@ function renderStations(){
       <input type="checkbox" id="stype_${k}" ${state.stationTypesSelected.includes(k)?"checked":""} onchange="toggleStationType('${k}')">
       <label for="stype_${k}">${esc(STATION_TYPES[k].label)}</label>
     </div>`).join("");
-  const presetOptions = `<option value="">&mdash; No Preset (any equipment) &mdash;</option>` +
-    state.presets.map(p=>`<option value="${p.id}" ${state.stationPresetId===p.id?"selected":""}>${esc(p.name)}</option>`).join("");
+  const presetOptions = presetOptionList(state.stationPresetId);
 
   let resultsHTML = "";
   if(state.stationResult && state.stationResult.length){
@@ -1847,17 +1858,9 @@ function renderStations(){
       const rows = st.roundIds.map((id, rIdx)=>{
         const l = liftById(id);
         if(!l) return "";
-        return `<div class="result-row">
-          <div class="plate">${rIdx+1}</div>
-          <div class="info">
-            <div class="name-row">
-              <span class="name" onclick="openLiftForm({id:'${l.id}'})">${esc(l.name)}</span>
-              <button class="info-btn" onclick='openModal("${l.id}")' title="View description">&#9432;</button>
-            </div>
-            <div class="meta">${esc(l.equipment)} &middot; ${esc(l.movement_type)}</div>
-          </div>
-          <button class="reroll" onclick="rerollStationRound(${sIdx},${rIdx})" title="Swap this exercise">&#8635;</button>
-        </div>`;
+        return exRow(l.id, { cls:"result-row", lead:`<div class="plate">${rIdx+1}</div>`, tap:`openLiftForm({id:'${l.id}'})`,
+          meta:`${esc(l.equipment)} &middot; ${esc(l.movement_type)}`,
+          actions:`<button class="reroll" onclick="rerollStationRound(${sIdx},${rIdx})" title="Swap this exercise">&#8635;</button>` });
       }).join("");
       const warn = st.poolSize === 0
         ? `<p class="small-note" style="margin:6px 0 10px;">No active lifts match this station. Check that some ${esc(st.label)} lifts are active, and that your Preset's equipment list covers them.</p>`
@@ -2019,12 +2022,12 @@ function saveLiftForm(){
   if(!primary.length && tags.includes("strength")){ showToast("Choose a primary muscle"); return; }
 
   if(!current){
-    const twin = state.lifts.find(l => !l.retired && sameName(l.name, name));
-    if(twin){ showToast("You already have " + twin.name); showDupHint(name); return; }
+    const twin = state.lifts.find(l => !l.retired && anyName(l, n => sameName(n, name)));
+    if(twin){ showToast("You already have " + showName(twin)); showDupHint(name); return; }
   }
   const lift = {
     // A client's own lift gets an id no published lift can ever have.
-    id: state.editingId || (CLIENT_MODE ? uid() : slugify(name, new Set(state.lifts.map(l=>l.id)))),
+    id: state.editingId || (CLIENT_MODE ? uid() : trainerId(name, state.lifts.map(l=>l.id))),
     name,
     description: document.getElementById("f_desc").value.trim(),
     tags,
@@ -2046,7 +2049,7 @@ function saveLiftForm(){
     lift.offered = box ? (box.checked ? 1 : 0) : (current ? offeredOf(current) : 1);
   }
   // Only what was suggested on screen counts as seen.
-  const shownIds = current ? [] : dupMatches(name).filter(l => l.t && similarName(l.name, name)).map(l => l.id);
+  const shownIds = current ? [] : dupMatches(name).filter(l => l.t && anyName(l, n => similarName(n, name))).map(l => l.id);
   const next = state.lifts.slice();
   const idx = next.findIndex(l=>l.id===lift.id);
   if(idx>=0) next[idx] = lift; else next.push(lift);
@@ -2095,42 +2098,67 @@ function afterLiftForm(liftId){
   else go("search", { searchQuery:"" }, {replace:true});
 }
 
-// The trainer's lifts, as a client sees them.
+// The trainer's lifts, as a client sees them. Only "My name" and "My notes"
+// can be filled in.
 function renderLiftView(l){
-  const list = n => MUSCLES.filter(m => l[m] === n).join(", ");
   return `
-  ${topbar(l.name, "search")}
+  ${topbar(showName(l), "search")}
   <main>
+    ${l.nick ? `<p class="small-note">Your trainer calls this ${esc(l.name)}.</p>` : ""}
     ${l.retired ? `<p class="small-note">Your trainer no longer offers this exercise. It stays in your history.</p>` : ""}
     <p>${esc(l.description || "No description added yet.")}</p>
     <label>Details</label>
-    <p class="small-note">${esc(l.tags.join(", "))} &middot; ${esc(l.equipment)} &middot; ${esc(l.movement_type)}<br>
-      Primary: ${esc(list(1) || "none")}${list(2) ? "<br>Secondary: " + esc(list(2)) : ""}</p>
+    <p class="small-note">${detailLines(l)}</p>
+    <label for="f_nick">My name (shown only in your app)</label>
+    <input type="text" id="f_nick" maxlength="80" value="${esc(l.nick || "")}" oninput="showNickHint('${l.id}', this.value)">
+    <div id="dup-hint"></div>
+    <label for="f_notes">My notes</label>
+    <textarea id="f_notes" maxlength="2000" placeholder="Your own tips for this exercise">${esc(l.myNotes || "")}</textarea>
+    <button class="primary" onclick="saveMine('${l.id}')">Save</button>
     ${l.retired ? "" : `<button class="${l.active ? "secondary" : "primary"}" onclick="toggleInView('${l.id}')">${l.active ? "Exclude from my workouts" : "Include in my workouts"}</button>`}
   </main>`;
 }
+function saveMine(id){
+  const i = state.lifts.findIndex(l => l.id === id);
+  if(i < 0 || !CLIENT_MODE || !state.lifts[i].t) return;
+  const nick = cleanNick(document.getElementById("f_nick").value);
+  const next = state.lifts.slice();
+  next[i] = setMine(Object.assign({}, next[i]), nick === next[i].name ? "" : nick, document.getElementById("f_notes").value);
+  if(!saveLifts(next)) return;
+  state.lifts = next;
+  render();
+  formBase.edit = formSnapshot();
+  showToast("Saved");
+}
 function toggleInView(id){
   const l = liftById(id);
-  if(l && setLiftActive(id, !l.active)) render();
+  const typed = ["f_nick", "f_notes"].map(f => [f, document.getElementById(f)]).map(([f, el]) => [f, el ? el.value : null]);
+  if(!l || !setLiftActive(id, !l.active)) return;
+  render();
+  typed.forEach(([f, v]) => { const el = document.getElementById(f); if(el && v !== null) el.value = v; });
 }
 
 // ---------- avoiding duplicates ----------
 function dupMatches(name){
   const n = normName(name);
   if(n.length < 3) return [];
+  const same = l => anyName(l, x => sameName(x, name));
   return state.lifts
-    .filter(l => !l.retired && (similarName(l.name, name) || normName(l.name).includes(n)))
-    .sort((a,b) => sameName(b.name, name) - sameName(a.name, name) || a.name.localeCompare(b.name))
+    .filter(l => !l.retired && anyName(l, x => similarName(x, name) || normName(x).includes(n)))
+    .sort((a,b) => same(b) - same(a) || showName(a).localeCompare(showName(b)))
     .slice(0, 3);
 }
-function dupHintHTML(name){
-  const found = dupMatches(name);
+function dupRows(found, pick){
   if(!found.length) return "";
-  return `<p class="small-note">Already in your list:</p>` + found.map(l => `
-    <div class="lift-row">
-      <div><div class="name">${esc(l.name)}</div><div class="meta">${esc(l.equipment)}${l.active ? "" : " &middot; excluded"}</div></div>
-      <button class="inc-btn" onclick="useExisting('${l.id}')">Use this one</button>
-    </div>`).join("");
+  return `<p class="small-note">Already in your list:</p>` + found.map(l => exRow(l.id, {
+    noState:true, meta:`${esc(l.equipment)}${l.active ? "" : " &middot; excluded"}`,
+    actions: pick ? `<button class="inc-btn" onclick="useExisting('${l.id}')">Use this one</button>` : "" })).join("");
+}
+function dupHintHTML(name){ return dupRows(dupMatches(name), true); }
+// A nickname may repeat another name; this only points it out.
+function showNickHint(id, name){
+  const el = document.getElementById("dup-hint");
+  if(el) el.innerHTML = dupRows(dupMatches(name).filter(l => l.id !== id), false);
 }
 function showDupHint(name){
   const el = document.getElementById("dup-hint");
@@ -2139,7 +2167,7 @@ function showDupHint(name){
 function useExisting(id){
   const l = liftById(id);
   if(!l || (!l.active && !setLiftActive(id, true))) return;
-  showToast("Using " + l.name);
+  showToast("Using " + showName(l));
   afterLiftForm(id);
 }
 
@@ -2148,11 +2176,10 @@ function candidatePairs(){
   if(!CLIENT_MODE) return [];
   const no = new Set(state.library.notSame);
   const theirs = state.lifts.filter(l => l.t && !l.retired);
-  const asked = new Set(state.library.ask);
   const out = [];
   state.lifts.filter(l => !l.t).forEach(own => {
-    theirs.filter(t => (asked.has(own.id + "|" + t.id) || similarName(own.name, t.name)) && !no.has(own.id + "|" + t.id))
-      .sort((a,b) => asked.has(own.id + "|" + b.id) - asked.has(own.id + "|" + a.id) || sameName(own.name, b.name) - sameName(own.name, a.name))
+    theirs.filter(t => anyName(t, n => similarName(own.name, n)) && !no.has(own.id + "|" + t.id))
+      .sort((a,b) => anyName(b, n => sameName(own.name, n)) - anyName(a, n => sameName(own.name, n)))
       .slice(0, 3)
       .forEach(t => out.push({ own, t }));
   });
@@ -2173,12 +2200,18 @@ function laterPair(ownId, theirId){ state.laterPairs.push(ownId + "|" + theirId)
 function sameExercise(ownId, theirId){
   const own = liftById(ownId), theirs = liftById(theirId);
   if(!own || !theirs) return;
-  if(!confirm("Combine \"" + own.name + "\" into \"" + theirs.name + "\"? This can't be undone.")) return;
+  if(!confirm("Combine \"" + own.name + "\" into \"" + showName(theirs) + "\"? This can't be undone.")) return;
   const data = JSON.parse(JSON.stringify({ sessions:state.sessions, workouts:state.workouts, draft:state.draft, history:state.history, lifts:state.lifts }));
   moveRefs(data, ownId, theirId);
   data.lifts = data.lifts.filter(l => l.id !== ownId);
   const target = data.lifts.find(l => l.id === theirId);
   target.active = own.active && theirs.active ? 1 : 0;
+  // Their name and description for it aren't lost.
+  const nick = target.nick || (worthKeeping(own.name) && normName(own.name) !== normName(target.name) ? own.name : "");
+  const extra = own.description.trim();
+  const has = target.myNotes || "";
+  const add = extra && extra !== target.description.trim() && !has.includes(extra);
+  setMine(target, nick, add ? [has, extra].filter(Boolean).join("\n\n") : has);
   const pairs = [[K_SESSIONS,"sessions"], [K_WORKOUTS,"workouts"], [K_DRAFT,"draft"], [K_HISTORY,"history"], [K_LIFTS,"lifts"]]
     .filter(([key, name]) => JSON.stringify(data[name]) !== JSON.stringify(state[name]))
     .map(([key, name]) => [key, data[name]]);
@@ -2192,7 +2225,7 @@ function renderMatches(){
   const pairs = candidatePairs().filter(p => !state.laterPairs.includes(p.own.id + "|" + p.t.id));
   const side = (label, l) => `
     <label>${label}</label>
-    <div style="font-weight:700;">${esc(l.name)}</div>
+    <div style="font-weight:700;">${esc(showName(l))}</div>${l.nick ? `<div class="their-name">${esc(l.name)}</div>` : ""}
     <p class="small-note">${esc(l.equipment)} &middot; ${esc(primaryMuscles(l).join(", ") || l.tags.join(", "))}<br>${esc(l.description)}</p>`;
   return `
   ${topbar("Same Exercise?", "home")}
@@ -2214,8 +2247,9 @@ function updateNoticeHTML(){
   if(!CLIENT_MODE) return "";
   const n = state.library.notice;
   const pairs = candidatePairs().length;
-  const line = (label, names) => Array.isArray(names) && names.length
-    ? `<p><b>${label}:</b> ${esc(names.slice(0, 8).join(", "))}${names.length > 8 ? " and " + (names.length - 8) + " more" : ""}</p>` : "";
+  const named = id => { const l = liftById(id); return !l ? id : l.nick ? l.nick + " (" + l.name + ")" : l.name; };
+  const line = (label, ids) => Array.isArray(ids) && ids.length
+    ? `<p><b>${label}:</b> ${esc(ids.slice(0, 8).map(named).join(", "))}${ids.length > 8 ? " and " + (ids.length - 8) + " more" : ""}</p>` : "";
   const check = pairs ? `<button class="primary" style="margin-top:12px;" onclick="openMatches()">Check ${pairs} possible duplicate${pairs === 1 ? "" : "s"}</button>` : "";
   if(!n) return pairs ? `<div class="tip-card"><b>Some of your exercises may match your trainer's</b>${check}</div>` : "";
   return `<div class="tip-card">
@@ -2234,20 +2268,91 @@ function dismissNotice(){
 }
 
 // ---------- MODAL ----------
-function openModal(id){ state.modalLift = id; render(); }
-function closeModal(){ state.modalLift = null; render(); }
-
+function sheet(body, onBackdrop, cls){
+  return `<div class="modal-backdrop${cls ? " " + cls : ""}"${onBackdrop ? ` onclick="if(event.target===this) ${onBackdrop}"` : ""}>
+    <div class="modal-sheet">${body}</div>
+  </div>`;
+}
+// The description popup is added and removed on its own, so whatever is half
+// typed on the page underneath stays put.
+function removeInfo(){
+  const el = document.querySelector("#app .info-modal");
+  if(el) el.remove();
+}
+function openModal(id){
+  state.modalLift = id;
+  removeInfo();
+  document.getElementById("app").insertAdjacentHTML("beforeend", renderModal());
+  syncHistory();
+}
+function closeModal(){
+  state.modalLift = null;
+  removeInfo();
+  syncHistory();
+}
+function muscleText(l, n){ return MUSCLES.filter(m => l[m] === n).join(", "); }
+function detailLines(l){
+  return `${esc(l.tags.join(", "))} &middot; ${esc(l.equipment)} &middot; ${esc(l.movement_type)}<br>
+    Primary: ${esc(muscleText(l, 1) || "none")}${muscleText(l, 2) ? "<br>Secondary: " + esc(muscleText(l, 2)) : ""}`;
+}
 function renderModal(){
   if(!state.modalLift) return "";
   const l = liftById(state.modalLift);
   if(!l) return "";
-  return `<div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
-    <div class="modal-sheet">
-      <h3>${esc(l.name)}</h3>
+  return sheet(`<h3>${esc(showName(l))}</h3>
+      ${l.nick ? `<div class="their-name">${esc(l.name)}</div>` : ""}
       <p>${esc(l.description || "No description added yet.")}</p>
-      <button class="modal-close" onclick="closeModal()">Close</button>
+      <p class="small-note">${detailLines(l)}</p>
+      ${l.myNotes ? `<label>My notes</label><p class="notes">${esc(l.myNotes)}</p>` : ""}
+      <button class="modal-close" onclick="closeModal()">Close</button>`, "closeModal()", "info-modal");
+}
+
+// ---------- THE EXERCISE BOX ----------
+// Every place an exercise appears uses these, so each gets the same name, the
+// same description button and the same labels.
+function showName(l){ return l.nick || l.name; }
+function shownName(id, fallback){
+  const l = liftById(id);
+  return l ? showName(l) : (fallback || "Removed lift");
+}
+function anyName(l, test){ return test(l.name) || (!!l.nick && test(l.nick)); }
+function matchesQuery(l, q){ return !q || anyName(l, n => n.toLowerCase().includes(q)); }
+function infoBtn(l){
+  return `<button class="info-btn" onclick="event.stopPropagation(); openModal('${l.id}')" title="View description" aria-label="About ${esc(showName(l))}">&#9432;</button>`;
+}
+// o: fallback (stored name, for a removed lift), cls, tap (when the name itself
+// opens something), noState (the row already says whether it is excluded).
+function exTitle(id, o){
+  o = o || {};
+  const l = liftById(id);
+  const tap = o.tap && l ? ` onclick="${o.tap}"` : "";
+  let badges = "";
+  if(l){
+    if(CLIENT_MODE && !l.t) badges += ` <span class="yours">Yours</span>`;
+    if(!o.noState) badges += l.retired ? ` <span class="tag-inactive">No longer offered</span>` : !l.active ? ` <span class="tag-inactive">Excluded</span>` : "";
+  }
+  return `<div class="name-row"><span class="${o.cls || "entry-name"}"${tap}>${esc(shownName(id, o.fallback))}</span>${l ? infoBtn(l) : ""}${badges}</div>`
+    + (l && l.nick ? `<div class="their-name">${esc(l.name)}</div>` : "");
+}
+// meta, below, lead and actions are HTML the caller has already escaped.
+function exRow(id, o){
+  o = o || {};
+  return `<div class="${o.cls || "lift-row"}"${o.rowTap ? ` onclick="${o.rowTap}"` : ""}>
+    ${o.lead || ""}
+    <div class="info">
+      ${exTitle(id, { fallback:o.fallback, tap:o.tap, noState:o.noState, cls:o.nameCls || "name" })}
+      ${o.meta ? `<div class="meta">${o.meta}</div>` : ""}${o.below || ""}
     </div>
+    ${o.actions || ""}
   </div>`;
+}
+function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+function optionList(values, selected, label){
+  return values.map(v => `<option value="${esc(v)}" ${selected === v ? "selected" : ""}>${esc(label ? label(v) : v)}</option>`).join("");
+}
+function presetOptionList(selected){
+  return `<option value="">&mdash; No Preset (any equipment) &mdash;</option>` +
+    state.presets.map(p => `<option value="${p.id}" ${selected === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("");
 }
 
 // ---------- WORKOUT TRACKING: helpers ----------
@@ -2306,12 +2411,94 @@ function lastPerformance(liftId, uptoDate, excludeSessionId){
   });
   return best;
 }
-// Start with as many empty rows as last time (or three if it's new).
-function initialSets(liftId, uptoDate, excludeId){
-  const last = lastPerformance(liftId, uptoDate, excludeId);
-  const n = last ? Math.max(1, last.sets.length) : 3;
-  return Array.from({length:n}, () => ({weight:"", reps:""}));
+// ---------- suggested first weight ----------
+const TIMED_NAME = /\b(carry|carries|hold|holds|plank|planks)\b/i;    // reps box holds seconds
+const ASSISTED_NAME = /\bassisted\b/i;                              // less weight is harder
+const LB_PER_KG = 2.20462;
+// Each logged workout holding this lift up to a date, newest first.
+function performances(liftId, uptoDate, excludeSessionId){
+  const out = [];
+  state.sessions.forEach(s => {
+    if(s.id === excludeSessionId || (uptoDate && s.date > uptoDate)) return;
+    const sets = [];
+    s.entries.forEach(e => { if(e.liftId === liftId) sets.push(...e.sets); });
+    if(sets.length) out.push({ date:s.date, createdAt:s.createdAt || 0, unit:s.unit || "lb", sets });
+  });
+  return out.sort((a,b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt - a.createdAt);
 }
+// What to pre-fill for the next first set, or null.
+function suggestWeight(liftId, draft){
+  const fill = state.settings.fill;
+  if(!fill.on || !draft || draft.editingSessionId) return null;
+  const l = liftById(liftId);
+  if(l && !l.tags.includes("strength") && !l.tags.includes("stability")) return null;
+  const past = performances(liftId, draft.date);
+  if(!past.length) return null;
+  const unit = draft.unit === "kg" ? "kg" : "lb", step = fill[unit];
+  const last = past[0];
+  const at = p => Math.min(fill.first, p.sets.length) - 1;   // the first set that counts
+  const conv = (w, from) => from === unit ? w : from === "kg" ? w * LB_PER_KG : w / LB_PER_KG;
+  const head = last.sets[at(last)];
+  if(!(head.weight > 0)) return null;
+  const is = re => !!l && anyName(l, n => re.test(n));
+  const assisted = is(ASSISTED_NAME), timed = is(TIMED_NAME);
+  const dir = assisted ? -1 : 1;
+  const target = timed ? fill.secs : fill.reps;
+  const stepFor = w => w < step.at ? step.small : step.big;
+  const weightOf = x => conv(x.weight, last.unit);
+  const w0 = weightOf(head);
+  const did = x => `you did ${x.reps} ${timed ? "seconds" : "reps"} at ${round(weightOf(x))} ${unit} last time`;
+  function round(v){
+    if(last.unit === unit) return Math.round(v * 100) / 100;
+    return Math.max(step.small, Math.round(v / step.small) * step.small);
+  }
+  let weight = w0, why;
+  if(head.reps == null){
+    why = "the same as last time";
+  } else if(head.reps < target){
+    why = did(head);
+    let found = null;
+    for(const p of past.slice(1)){
+      const x = p.sets[at(p)];
+      if(!(x.weight > 0)) continue;
+      const v = conv(x.weight, p.unit);
+      // Converting between units is never exact, so 1% either way is no change.
+      if((w0 - v) * dir > (p.unit === last.unit ? 0 : w0 * 0.01)){ found = v; break; }
+    }
+    weight = found !== null ? found : w0 - dir * stepFor(w0);
+  } else {
+    // Lighter sets after the first (drop sets) don't count.
+    const later = last.sets.slice(at(last) + 1).filter(x => x.weight > 0 && (x.weight - head.weight) * dir >= 0);
+    const miss = later.find(x => x.reps != null && x.reps < target);
+    if(miss){
+      weight = weightOf(miss);
+      why = did(miss);
+    } else {
+      const top = [head].concat(later.filter(x => x.reps != null))
+        .reduce((a, b) => (b.weight - a.weight) * dir > 0 ? b : a);
+      weight = weightOf(top) + dir * stepFor(weightOf(top));
+      why = did(top);
+    }
+  }
+  if(!(weight > 0)) weight = w0;
+  const value = String(round(weight));
+  return { value, text: `Suggested ${value} ${unit}: ${why}. Change it if you like.` };
+}
+// As many empty rows as last time (or three if it's new), with a suggestion on
+// the first set that counts. The suggestion is kept apart from "weight", so a
+// set nobody did is never recorded.
+function initialSets(liftId, draft){
+  const last = lastPerformance(liftId, draft.date, draft.editingSessionId);
+  const sg = suggestWeight(liftId, draft);
+  let n = last ? Math.max(1, last.sets.length) : 3;
+  if(sg) n = Math.max(n, state.settings.fill.first);
+  const sets = Array.from({length:n}, () => ({weight:"", reps:""}));
+  if(sg) sets[state.settings.fill.first - 1].sug = sg.value;
+  return sets;
+}
+// A set as it will be saved: with reps and an untouched suggestion, the
+// suggestion is the weight.
+function asLogged(s){ return s.weight === "" && s.sug && filled(s.reps) ? { weight:s.sug, reps:s.reps } : s; }
 
 // ---------- logging a session ----------
 function persistDraft(){ persist(K_DRAFT, state.draft); }
@@ -2326,19 +2513,21 @@ function startSession(workoutId){
     showToast("Every lift in that workout is excluded");
     return;
   }
-  state.draft = {
+  const draft = {
     id: uid(), editingSessionId: null, date,
     skipped: w ? w.items.filter(off).map(it => ({ liftId: it.liftId, name: liftName(it.liftId, it.name) })) : [],
     workoutId: w ? w.id : null,
     workoutName: w ? w.name : "Freestyle Workout",
     unit: unitLabel(),
-    // slot is the position in the saved workout, so it survives the left-out ones.
-    entries: w ? w.items.map((it, i) => off(it) ? null : {
-      slot: i, plannedLiftId: it.liftId, plannedName: it.name || "",
-      liftId: it.liftId, name: liftName(it.liftId, it.name),
-      sets: initialSets(it.liftId, date, null)
-    }).filter(Boolean) : []
+    entries: []
   };
+  // slot is the position in the saved workout, so it survives the left-out ones.
+  if(w) draft.entries = w.items.map((it, i) => off(it) ? null : {
+    slot: i, plannedLiftId: it.liftId, plannedName: it.name || "",
+    liftId: it.liftId, name: liftName(it.liftId, it.name),
+    sets: initialSets(it.liftId, draft)
+  }).filter(Boolean);
+  state.draft = draft;
   persistDraft();
   go("session", null, {replace: state.page === "workoutEdit"});
 }
@@ -2379,8 +2568,21 @@ function deleteSession(id){
 function updateSet(ei, si, field, el){
   const clean = field === "weight" ? el.value.replace(/[^0-9.,]/g, "") : el.value.replace(/[^0-9]/g, "");
   if(clean !== el.value) el.value = clean;
-  state.draft.entries[ei].sets[si][field] = clean;
+  const set = state.draft.entries[ei].sets[si];
+  set[field] = clean;
+  if(field === "weight" && set.sug){
+    // Once they touch it, it's their own entry (blank means bodyweight).
+    delete set.sug;
+    el.classList.remove("sug");
+    el.setAttribute("aria-label", "Weight, set " + (si + 1));
+    const note = document.getElementById("sug_" + ei);
+    if(note) note.remove();
+  }
   persistDraft();
+}
+// Tapping a suggestion selects it, so typing replaces it instead of adding to it.
+function selectSug(el){
+  if(el.classList.contains("sug")) setTimeout(() => el.select(), 0);
 }
 function addSet(ei){
   state.draft.entries[ei].sets.push({weight:"", reps:""});
@@ -2402,6 +2604,15 @@ function removeEntry(ei){
 function setDraftDate(v){
   if(!v) return;
   state.draft.date = v;
+  // Only rows still holding a suggestion change; nothing typed or cleared does.
+  state.draft.entries.forEach(e => {
+    let sg;
+    e.sets.forEach(s => {
+      if(!s.sug) return;
+      if(sg === undefined) sg = suggestWeight(e.liftId, state.draft);
+      if(sg) s.sug = sg.value; else delete s.sug;
+    });
+  });
   persistDraft(); render();
 }
 const LOADED_EQUIPMENT = ["barbell","dumbbell","machine","cable","kettlebell"];
@@ -2411,8 +2622,8 @@ function filled(v){ return v !== "" && v != null; }
 function halfFilled(d){
   const noWeight = [], noReps = [];
   d.entries.forEach(e => {
-    const name = liftName(e.liftId, e.name);
-    const used = e.sets.filter(hasData);
+    const name = shownName(e.liftId, e.name);
+    const used = e.sets.filter(hasData).map(asLogged);
     if(used.some(s => !filled(s.reps))) noReps.push(name);
     if(!used.some(s => !filled(s.weight))) return;
     const last = lastPerformance(e.liftId, d.date, d.editingSessionId);
@@ -2430,12 +2641,15 @@ function finishSession(){
   const entries = d.entries.map(e => ({
     slot: e.slot, plannedLiftId: e.plannedLiftId, plannedName: e.plannedName,
     liftId: e.liftId, name: e.name,
-    sets: e.sets.filter(hasData).map(s => ({ weight: parseNum(s.weight), reps: parseNum(s.reps) }))
+    sets: e.sets.filter(hasData).map(asLogged).map(s => ({ weight: parseNum(s.weight), reps: parseNum(s.reps) }))
   })).filter(e => e.sets.length);
   if(!entries.length){ showToast("Log at least one set first"); return; }
   const half = halfFilled(d), asks = [];
   if(half.noWeight.length) asks.push("Reps but no weight (saved as bodyweight): " + half.noWeight.join(", "));
   if(half.noReps.length) asks.push("Weight but no reps: " + half.noReps.join(", "));
+  const unused = d.entries.filter(e => e.sets.some(hasData) && e.sets.some(s => s.sug && !filled(s.reps) && !hasData(s)))
+    .map(e => shownName(e.liftId, e.name));
+  if(unused.length) asks.push("Suggested set has no reps, so it won't be saved: " + unused.join(", "));
   if(asks.length && !confirm(asks.join("\n") + "\n\nSave anyway?")) return;
   // d.id too: a draft left over from a save must not create a second copy.
   const prior = state.sessions.find(s => s.id === d.editingSessionId || s.id === d.id) || null;
@@ -2477,7 +2691,7 @@ function swapSuggestions(refId){
       if(l.tags.some(t => ref.tags.includes(t))) score += 1;
       return { l, score };
     })
-    .sort((a,b) => b.score - a.score || a.l.name.localeCompare(b.l.name))
+    .sort((a,b) => b.score - a.score || showName(a.l).localeCompare(showName(b.l)))
     .slice(0, 12)
     .map(x => x.l);
 }
@@ -2485,8 +2699,8 @@ function pickerMatches(){
   const p = state.picker;
   const q = p.query.trim().toLowerCase();
   return state.lifts
-    .filter(l => usable(l) && (!q || l.name.toLowerCase().includes(q)) && (!p.muscle || l[p.muscle] === 1))
-    .sort((a,b) => a.name.localeCompare(b.name));
+    .filter(l => usable(l) && matchesQuery(l, q) && (!p.muscle || l[p.muscle] === 1))
+    .sort((a,b) => showName(a).localeCompare(showName(b)));
 }
 function pickerResultsHTML(){
   const p = state.picker;
@@ -2507,15 +2721,10 @@ function pickerResultsHTML(){
     heading = "All lifts";
     if(m.length > 40) note = "Showing 40 of " + m.length + " - search to narrow it down.";
   }
-  const rows = lifts.map(l => `
-    <div class="lift-row" onclick="pickLift('${l.id}')">
-      <div>
-        <div class="name">${esc(l.name)}</div>
-        <div class="meta">${esc(primaryMuscles(l).join(", ") || l.tags.join(", "))} &middot; ${esc(l.equipment)}</div>
-      </div>
-    </div>`).join("");
+  const rows = lifts.map(l => exRow(l.id, { rowTap:`pickLift('${l.id}')`,
+    meta:`${esc(primaryMuscles(l).join(", ") || l.tags.join(", "))} &middot; ${esc(l.equipment)}` })).join("");
   const q = p.query.trim().toLowerCase();
-  if(q && state.lifts.some(l => !l.retired && !l.active && l.name.toLowerCase().includes(q))){
+  if(q && state.lifts.some(l => !l.retired && !l.active && matchesQuery(l, q))){
     note += (note ? " " : "") + "Excluded lifts are hidden - turn them on in your lift list.";
   }
   return `<label>${esc(heading)}</label>${rows || `<p class="empty-note">No lifts found.</p>`}${note ? `<p class="small-note">${esc(note)}</p>` : ""}`;
@@ -2553,11 +2762,11 @@ function pickLift(id){
       return;
     }
   }
-  if(!usable(l)){ showToast(l.name + (l.retired ? " is no longer offered" : " is excluded")); return; }
+  if(!usable(l)){ showToast(showName(l) + (l.retired ? " is no longer offered" : " is excluded")); return; }
   if(p.mode === "session-add"){
     state.draft.entries.push({
       slot:null, plannedLiftId:null, plannedName:"", liftId:l.id, name:l.name,
-      sets: initialSets(l.id, state.draft.date, state.draft.editingSessionId)
+      sets: initialSets(l.id, state.draft)
     });
     persistDraft(); go("session"); return;
   }
@@ -2605,9 +2814,9 @@ function applySwap(ei, liftId, updateSaved){
       plannedLiftId: updateSaved ? l.id : e.plannedLiftId,
       plannedName: updateSaved ? l.name : e.plannedName,
       liftId: l.id, name: l.name,
-      sets: initialSets(l.id, state.draft.date, state.draft.editingSessionId)
+      sets: initialSets(l.id, state.draft)
     };
-    const kept = liftName(e.liftId, e.name);
+    const kept = shownName(e.liftId, e.name);
     e.sets = done;
     e.slot = null; e.plannedLiftId = null; e.plannedName = "";
     state.draft.entries.splice(ei + 1, 0, added);
@@ -2616,7 +2825,7 @@ function applySwap(ei, liftId, updateSaved){
     if(updateSaved){ e.plannedLiftId = l.id; e.plannedName = l.name; }
     e.liftId = l.id;
     e.name = l.name;
-    if(!done.length) e.sets = initialSets(l.id, state.draft.date, state.draft.editingSessionId);
+    if(!done.length) e.sets = initialSets(l.id, state.draft);
   }
   persistDraft();
 }
@@ -2641,8 +2850,8 @@ function useStarter(i){
   s.items.map(liftById).filter(Boolean).forEach(l => {
     if(usable(l)){ items.push({ liftId:l.id, name:l.name }); return; }
     const sub = swapSuggestions(l.id).find(x => !used.has(x.id));
-    if(sub){ used.add(sub.id); items.push({ liftId:sub.id, name:sub.name }); changed.push(sub.name + " instead of " + l.name); }
-    else changed.push(l.name + " left out");
+    if(sub){ used.add(sub.id); items.push({ liftId:sub.id, name:sub.name }); changed.push(showName(sub) + " instead of " + showName(l)); }
+    else changed.push(showName(l) + " left out");
   });
   go("workoutEdit", { workoutDraft:{ id:null, name:s.name, items } });
   if(changed.length) showToast(changed.join(", "));
@@ -2805,20 +3014,22 @@ function renderSession(){
       ? `Last (${esc(fmtDate(last.date))}): ${esc(fmtSets(last.sets))} ${esc(last.unit)}`
       : "No history for this lift yet";
     const planned = (e.plannedLiftId && e.plannedLiftId !== e.liftId)
-      ? `<div class="entry-note planned">Planned: ${esc(liftName(e.plannedLiftId, e.plannedName))}</div>` : "";
+      ? `<div class="entry-note planned">Planned: ${esc(shownName(e.plannedLiftId, e.plannedName))}</div>` : "";
+    // The reason shows only while it still explains the number on screen.
+    const sg = e.sets.some(s => s.sug) ? suggestWeight(e.liftId, d) : null;
+    const why = sg && e.sets.some(s => s.sug === sg.value)
+      ? `<div class="entry-note" id="sug_${ei}">${esc(sg.text)}</div>` : "";
     const rows = e.sets.map((s, si) => {
+      const sug = !!s.sug && s.weight === "";
       return `<div class="set-num">${si + 1}</div>
-        <input type="text" inputmode="decimal" aria-label="Weight, set ${si + 1}" value="${esc(s.weight)}" oninput="updateSet(${ei},${si},'weight',this)">
+        <input type="text" inputmode="decimal" aria-label="Weight, set ${si + 1}${sug ? ", suggested" : ""}"${sug ? ` class="sug"` : ""} value="${esc(sug ? s.sug : s.weight)}" onfocus="selectSug(this)" oninput="updateSet(${ei},${si},'weight',this)">
         <input type="text" inputmode="numeric" aria-label="Reps, set ${si + 1}" value="${esc(s.reps)}" oninput="updateSet(${ei},${si},'reps',this)">
         <button class="icon-btn" onclick="removeSet(${ei},${si})" title="Remove set">&times;</button>`;
     }).join("");
     return `
     <div class="entry-card">
       <div class="entry-head">
-        <div class="entry-title">
-          <span class="entry-name">${esc(liftName(e.liftId, e.name))}</span>
-          <button class="info-btn" onclick='openModal("${e.liftId}")' title="View description">&#9432;</button>
-        </div>
+        <div class="entry-title">${exTitle(e.liftId, { fallback:e.name })}</div>
         <div class="entry-actions">
           <button class="icon-btn" onclick="startSwap(${ei})" title="Swap lift">&#8644;</button>
           <button class="icon-btn" onclick="removeEntry(${ei})" title="Remove lift">&times;</button>
@@ -2826,6 +3037,7 @@ function renderSession(){
       </div>
       ${planned}
       <div class="entry-note">${lastLine}</div>
+      ${why}
       <div class="set-grid">
         <div class="hd" style="text-align:center;">Set</div><div class="hd">Weight (${esc(unit)})</div><div class="hd">Reps</div><div></div>
         ${rows}
@@ -2838,7 +3050,7 @@ function renderSession(){
   <main>
     <label>Date</label>
     <input type="date" value="${esc(d.date)}" onchange="setDraftDate(this.value)">
-    ${d.skipped && d.skipped.length ? `<p class="small-note">Left out: ${d.skipped.map(x => esc(x.name) + " (excluded)").join(", ")}</p>` : ""}
+    ${d.skipped && d.skipped.length ? `<p class="small-note">Left out: ${d.skipped.map(x => esc(shownName(x.liftId, x.name)) + " (excluded)").join(", ")}</p>` : ""}
     <p class="small-note">Weights in ${esc(unit)}. Leave weight blank for bodyweight. Your entries save as you type.</p>
     <div style="margin-top:16px;">
       ${cards || `<p class="empty-note">No lifts yet. Add one below.</p>`}
@@ -2853,15 +3065,11 @@ function renderSwapPrompt(){
   if(!sp || !state.draft || state.page !== "session") return "";
   const e = state.draft.entries[sp.index];
   if(!e) return "";
-  return `<div class="modal-backdrop" onclick="if(event.target===this) cancelSwap()">
-    <div class="modal-sheet">
-      <h3>Swap lift</h3>
-      <p>Replace <b>${esc(liftName(e.liftId, e.name))}</b> with <b>${esc(liftName(sp.liftId))}</b>?</p>
+  return sheet(`<h3>Swap lift</h3>
+      <p>Replace <b>${esc(shownName(e.liftId, e.name))}</b> with <b>${esc(shownName(sp.liftId))}</b>?</p>
       <button class="primary" onclick="confirmSwap(false)">Just today</button>
       <button class="secondary" onclick="confirmSwap(true)">Also update my saved workout</button>
-      <button class="modal-close" onclick="cancelSwap()">Cancel</button>
-    </div>
-  </div>`;
+      <button class="modal-close" onclick="cancelSwap()">Cancel</button>`, "cancelSwap()");
 }
 
 function renderWorkouts(){
@@ -2899,20 +3107,15 @@ function renderWorkoutEdit(){
   const isNew = !(d.id && state.workouts.some(w => w.id === d.id));
   const rows = d.items.map((it, i) => {
     const l = liftById(it.liftId);
-    return `
-    <div class="result-row" style="flex-wrap:wrap;">
-      <div class="plate">${i + 1}</div>
-      <div class="info">
-        <div class="name-row"><span class="entry-name" style="font-size:15px;">${esc(liftName(it.liftId, it.name))}</span></div>
-        <div class="meta">${l ? esc(l.equipment) : "no longer in library"}${l && l.retired ? ` <span class="tag-inactive">No longer offered</span>` : l && !l.active ? ` <span class="tag-inactive">Excluded</span>` : ""}</div>
-      </div>
-      <div class="entry-actions" style="width:100%; justify-content:flex-end;">
+    return exRow(it.liftId, { cls:"result-row wrap", fallback:it.name, nameCls:"entry-name",
+      lead:`<div class="plate">${i + 1}</div>`,
+      meta: l ? esc(l.equipment) : "no longer in library",
+      actions:`<div class="entry-actions" style="width:100%; justify-content:flex-end;">
         <button class="icon-btn" onclick="moveWorkoutItem(${i},-1)" title="Move up">&uarr;</button>
         <button class="icon-btn" onclick="moveWorkoutItem(${i},1)" title="Move down">&darr;</button>
         <button class="icon-btn" onclick="startWorkoutPicker('workout-swap',${i})" title="Swap lift">&#8644;</button>
         <button class="icon-btn" onclick="removeWorkoutItem(${i})" title="Remove lift">&times;</button>
-      </div>
-    </div>`;
+      </div>` });
   }).join("");
   return `
   ${topbar(isNew ? "New Workout" : "Edit Workout", "workouts")}
@@ -2932,12 +3135,11 @@ function renderPicker(){
   if(!p) return `${topbar("Pick a Lift", "home")}<main><p class="empty-note">Nothing to pick right now.</p></main>`;
   const back = p.mode.indexOf("session") === 0 ? "session" : "workoutEdit";
   const swapping = p.mode.indexOf("swap") !== -1;
-  const muscleOpts = `<option value="">Muscle: All</option>` + MUSCLES.map(m =>
-    `<option value="${m}" ${p.muscle === m ? "selected" : ""}>${m[0].toUpperCase() + m.slice(1)}</option>`).join("");
+  const muscleOpts = `<option value="">Muscle: All</option>` + optionList(MUSCLES, p.muscle, cap);
   return `
   ${topbar(swapping ? "Swap Lift" : "Add Lift", back)}
   <main>
-    ${swapping && p.refLiftId ? `<p class="small-note" style="margin:0 0 12px;">Replacing <b>${esc(liftName(p.refLiftId))}</b></p>` : ""}
+    ${swapping && p.refLiftId ? `<p class="small-note" style="margin:0 0 12px;">Replacing <b>${esc(shownName(p.refLiftId))}</b></p>` : ""}
     <input class="search-input" type="text" placeholder="Search by name..." value="${esc(p.query)}" oninput="pickerSearch(this.value)">
     <select onchange="pickerMuscle(this.value)">${muscleOpts}</select>
     <div id="picker-results">${pickerResultsHTML()}</div>
@@ -2956,13 +3158,8 @@ function renderHistory(){
   } else if(state.historyView === "lift"){
     body = liftsWithHistory().map(m => {
       const b = bestSet(m.sets);
-      return `
-      <div class="lift-row" onclick="openLiftHistory('${m.liftId}')">
-        <div>
-          <div class="name">${esc(liftName(m.liftId, m.name))}</div>
-          <div class="meta">Last ${esc(fmtDate(m.last))}${b ? " &middot; Best " + esc(fmtSet(b)) + " " + esc(b.unit) : ""}</div>
-        </div>
-      </div>`;
+      return exRow(m.liftId, { fallback:m.name, rowTap:`openLiftHistory('${m.liftId}')`,
+        meta:`Last ${esc(fmtDate(m.last))}${b ? " &middot; Best " + esc(fmtSet(b)) + " " + esc(b.unit) : ""}` });
     }).join("");
   } else {
     body = sessionsSorted().map(s => {
@@ -2971,8 +3168,8 @@ function renderHistory(){
       const detail = open ? `<div class="session-detail">` + s.entries.map(e => {
         const swapped = e.plannedLiftId && e.plannedLiftId !== e.liftId;
         return `<div class="session-lift">
-          <div class="entry-name" style="font-size:15px;">${esc(liftName(e.liftId, e.name))}</div>
-          ${swapped ? `<div class="entry-note planned">Planned: ${esc(liftName(e.plannedLiftId, e.plannedName))}</div>` : ""}
+          ${exTitle(e.liftId, { fallback:e.name })}
+          ${swapped ? `<div class="entry-note planned">Planned: ${esc(shownName(e.plannedLiftId, e.plannedName))}</div>` : ""}
           <div class="entry-note">${esc(fmtSets(e.sets))} ${esc(s.unit)}</div>
         </div>`;
       }).join("") + `
@@ -3010,11 +3207,13 @@ function renderLiftHistory(){
     rows.push({ s, e });
     e.sets.forEach(x => allSets.push({ weight:x.weight, reps:x.reps, unit:s.unit || "lb" }));
   }));
-  const name = liftName(id, rows.length ? rows[0].e.name : "");
+  const stored = rows.length ? rows[0].e.name : "";
+  const name = shownName(id, stored);
   const b = bestSet(allSets);
   return `
   ${topbar(name, "history")}
   <main>
+    <div style="margin-bottom:12px;">${exTitle(id, { fallback:stored })}</div>
     ${b ? `<div class="station-card">
       <div class="station-header">Best set</div>
       <div style="font-weight:800; font-size:22px;">${esc(fmtSet(b))} ${esc(b.unit)}</div>
@@ -3030,6 +3229,43 @@ function renderLiftHistory(){
   </main>`;
 }
 
+function fillSettingsHTML(){
+  const f = state.settings.fill, unit = unitLabel(), step = f[unit];
+  const num = (key, label, value) => `<label for="fill_${key}">${label}</label>
+    <input type="text" inputmode="decimal" id="fill_${key}" value="${value}" oninput="setFill('${key}', this.value)" onchange="render()">`;
+  return `<label>Suggested weight</label>
+    <div class="field-row">
+      <input type="checkbox" id="fill_on" ${f.on ? "checked" : ""} onchange="setFillOn(this.checked)">
+      <label for="fill_on">Fill in a weight from last time</label>
+    </div>
+    ${!f.on ? "" : `<p class="small-note">Hit the target and the weight goes up. Miss it and it goes back down. You can always type over it.</p>
+    ${num("reps", "Target reps", f.reps)}
+    ${num("secs", "Target seconds (carries, holds, planks)", f.secs)}
+    ${num("first", "First set that counts (2 if you log one warm-up)", f.first)}
+    ${num("small", `Step for lighter weights (${unit})`, step.small)}
+    ${num("at", `Lighter means under (${unit})`, step.at)}
+    ${num("big", `Step for heavier weights (${unit})`, step.big)}
+    <button class="secondary" onclick="resetFill()">Use standard numbers</button>`}`;
+}
+// Typing saves a valid number without redrawing; anything else is ignored.
+function setFill(key, text){
+  if(!/^\s*[0-9]+([.,][0-9]+)?\s*$/.test(text)) return;
+  const v = parseNum(text.trim());
+  const next = JSON.parse(JSON.stringify(state.settings.fill));
+  const unitKey = key === "small" || key === "big" || key === "at";
+  const into = unitKey ? next[unitLabel()] : next;
+  into[key] = v;
+  const clean = normalizeFill(next);
+  if((unitKey ? clean[unitLabel()] : clean)[key] !== v) return;
+  state.settings.fill = clean;
+  saveSettings();
+}
+function setFillOn(on){ state.settings.fill.on = on ? 1 : 0; saveSettings(); render(); }
+function resetFill(){
+  const on = state.settings.fill.on;
+  state.settings.fill = normalizeFill({ on });
+  saveSettings(); render();
+}
 function renderSettings(){
   return `
   ${topbar("Settings", "home")}
@@ -3041,7 +3277,9 @@ function renderSettings(){
       <option value="lb" ${state.settings.unit === "lb" ? "selected" : ""}>Pounds (lb)</option>
       <option value="kg" ${state.settings.unit === "kg" ? "selected" : ""}>Kilograms (kg)</option>
     </select>
-    <p class="small-note">Units only label your numbers. Past workouts keep the unit they were logged in, and nothing is converted.</p>
+    <p class="small-note">Past workouts keep the unit they were logged in and are never converted. A suggested weight may be converted.</p>
+    <div class="divider"></div>
+    ${fillSettingsHTML()}
     <div class="divider"></div>
     <label>On this device</label>
     <p class="small-note">${state.sessions.length} logged workout${state.sessions.length === 1 ? "" : "s"} &middot; ${state.workouts.length} saved workout${state.workouts.length === 1 ? "" : "s"}. Everything is stored on this phone only.</p>
@@ -3142,7 +3380,7 @@ function buildBackup(){
   return {
     app: "iron-log", backupVersion: BACKUP_VERSION, schemaVersion: SCHEMA_VERSION,
     build: CLIENT_MODE ? "client" : "full", exportedAt: new Date().toISOString(),
-    settings: { unit: state.settings.unit, name: state.settings.name },
+    settings: { unit: state.settings.unit, name: state.settings.name, fill: state.settings.fill },
     library: Object.assign({}, state.library, { seedRev: SEED_REV, notice:null }),
     lifts: state.lifts, workouts: state.workouts, sessions: state.sessions, presets: state.presets
   };
@@ -3202,14 +3440,10 @@ function answerBackup(saved){
 }
 function renderBackupConfirm(){
   if(!state.backupConfirm) return "";
-  return `<div class="modal-backdrop">
-    <div class="modal-sheet">
-      <h3>Did the file save?</h3>
+  return sheet(`<h3>Did the file save?</h3>
       <p>Look for it in your Files or Downloads.</p>
       <button class="primary" onclick="answerBackup(true)">Yes, I have it</button>
-      <button class="secondary" onclick="answerBackup(false)">No</button>
-    </div>
-  </div>`;
+      <button class="secondary" onclick="answerBackup(false)">No</button>`);
 }
 
 // ---------- restore ----------
@@ -3284,36 +3518,20 @@ function restoredActive(theirs, build){
 function mergeLifts(here, incoming, build){
   const theirs = new Map(incoming.map(l => [l.id, l]));
   const key = l => contentKey(l) + (CLIENT_MODE ? "" : l.offered);
+  // This phone's "My name" and "My notes" win, else the backup's.
+  const mine = (to, l, t) => l.t ? setMine(to, l.nick || t.nick, l.myNotes || t.myNotes) : to;
   const out = here.map(l => {
     const t = theirs.get(l.id);
     const seed = SEED_LIFTS.find(x => x.id === l.id);
-    if(!t || !seed) return l;    // your own lifts: this phone's copy stays
+    if(!t) return l;
+    if(!seed) return mine(Object.assign({}, l), l, t);    // your own lifts: this phone's copy stays
     // This phone's content wins only if it was edited here.
     const base = normalizeLift(JSON.parse(JSON.stringify(seed)));
     const merged = Object.assign({}, key(l) === key(base) ? t : l);
     merged.active = l.active !== seed.active ? l.active : restoredActive(t, build);
-    return merged;
+    return mine(merged, l, t);
   });
   return unionById(out, incoming.map(l => isBuiltIn(l.id) ? Object.assign({}, l, { active: restoredActive(l, build) }) : l));
-}
-
-// Which id on this phone a renamed lift from a backup belongs under. The same
-// person's backup is recognised by its own workouts, even after a rename here.
-function idHereFor(lift, incoming){
-  const stem = id => id.replace(/-mine(-\d+)?$/, "");
-  const related = id => typeof id === "string" && /-mine(-\d+)?$/.test(id) && stem(id) === stem(lift.id)
-    && state.lifts.some(l => l.id === id);
-  for(const [here, theirs, rows] of [[state.sessions, incoming.sessions, "entries"], [state.workouts, incoming.workouts, "items"]]){
-    for(const t of theirs){
-      if(!t[rows].some(r => r.liftId === lift.id)) continue;
-      const mine = here.find(x => x.id === t.id);
-      const row = mine && mine[rows].find(r => related(r.liftId));
-      if(row) return row.liftId;
-    }
-  }
-  const named = state.lifts.find(l => related(l.id) && sameName(l.name, lift.name));
-  if(named) return named.id;
-  return state.lifts.some(l => l.id === lift.id) ? freeId(lift.id, incoming.lifts.concat(state.lifts)) : lift.id;
 }
 
 function applyRestore(mode){
@@ -3322,7 +3540,8 @@ function applyRestore(mode){
   let d = rp.data;
   // A client's backup on the trainer's phone never changes the master list.
   const clientFile = !CLIENT_MODE && rp.build === "client";
-  let asked = d.library.ask, notSame = d.library.notSame, clashes = [];
+  const notSame = d.library.notSame;
+  let clashes = [];
   if(d.lifts.length){
     // Bring the file's lifts up to date the same way this phone's were.
     const incoming = JSON.parse(JSON.stringify({ lifts:d.lifts, sessions:d.sessions, workouts:d.workouts, draft:null, library:d.library }));
@@ -3335,21 +3554,11 @@ function applyRestore(mode){
       const was = publishedIds();
       incoming.lifts.forEach(l => { delete l.t; delete l.retired; if(l.offered !== 0 && l.offered !== 1) l.offered = was.has(l.id) ? 1 : 0; });
     }
-    asked = incoming.library.ask;
-    // Two different renames of one lift can arrive under the same id.
-    if(mode === "merge" || clientFile) incoming.lifts.filter(l => /-mine(-\d+)?$/.test(l.id)).forEach(l => {
-      const from = l.id, id = idHereFor(l, incoming);
-      if(id === from) return;
-      moveRefs(incoming, from, id);
-      l.id = id;
-      const move = key => key.startsWith(from + "|") ? id + key.slice(from.length) : key;
-      asked = asked.map(move); notSame = notSame.map(move);
-    });
     if(clientFile){
       // Keep this phone's copy of everything it has or has published.
       const known = publishedIds();
       const extra = incoming.lifts.filter(l => !known.has(l.id) && !state.lifts.some(x => x.id === l.id));
-      extra.forEach(l => { delete l.t; delete l.retired; l.offered = 0; });
+      extra.forEach(l => { delete l.t; delete l.retired; delete l.nick; delete l.myNotes; l.offered = 0; });
       // Include/exclude isn't part of the master, so it carries over as before.
       const theirs = new Map(incoming.lifts.map(l => [l.id, l]));
       incoming.lifts = state.lifts.map(l => {
@@ -3362,6 +3571,8 @@ function applyRestore(mode){
   }
   const nameFrom = typeof d.settings.name === "string" ? d.settings.name.slice(0, 60) : "";
   let next;
+  // A backup from before there were suggestion numbers leaves this phone's alone.
+  const fill = d.settings.fill && typeof d.settings.fill === "object" ? normalizeFill(d.settings.fill) : state.settings.fill;
   if(mode === "replace"){
     next = {
       lifts: backfillSeed(d.lifts.length
@@ -3370,7 +3581,7 @@ function applyRestore(mode){
       workouts: d.workouts, sessions: d.sessions, presets: d.presets,
       settings: Object.assign({}, state.settings, {
         unit: d.settings.unit === "kg" ? "kg" : "lb",
-        name: nameFrom || state.settings.name,
+        name: nameFrom || state.settings.name, fill,
         lastBackup: Date.now(), remindAfter: 0   // the file it came from is the backup
       })
     };
@@ -3380,6 +3591,7 @@ function applyRestore(mode){
       sessions: unionById(state.sessions, d.sessions), presets: unionById(state.presets, d.presets),
       // A phone with nothing logged yet takes the backup's units.
       settings: Object.assign({}, state.settings, { name: state.settings.name || nameFrom,
+        fill: state.sessions.length ? state.settings.fill : fill,
         unit: !state.sessions.length && d.settings.unit ? (d.settings.unit === "kg" ? "kg" : "lb") : state.settings.unit })
     };
   }
@@ -3395,8 +3607,8 @@ function applyRestore(mode){
   });
   next.library = clientFile ? lib
     : mode === "replace"
-    ? Object.assign({}, d.library, { seedRev: SEED_REV, rev: PUBLISHED.rev, notice:null, ask:asked, notSame })
-    : Object.assign({}, lib, { notSame: union(lib.notSame, notSame), ask: union(lib.ask, asked),
+    ? Object.assign({}, d.library, { seedRev: SEED_REV, rev: PUBLISHED.rev, notice:null, notSame })
+    : Object.assign({}, lib, { notSame: union(lib.notSame, notSame),
         conflicts: union(lib.conflicts, unsettled), exported: Object.assign({}, d.library.exported, lib.exported) });
   if(!commitAll(next)) return;
   syncLibrary();
@@ -3677,30 +3889,22 @@ function renderBackup(){
 function renderTextSheet(){
   const t = state.textSheet;
   if(!t) return "";
-  return `<div class="modal-backdrop" onclick="if(event.target===this) closeTextSheet()">
-    <div class="modal-sheet">
-      <h3>${esc(t.title)}</h3>
+  return sheet(`<h3>${esc(t.title)}</h3>
       <textarea id="share-text" class="share-text" readonly>${esc(t.text)}</textarea>
       <button class="primary" onclick="copyTextSheet()">Copy</button>
-      <button class="modal-close" onclick="closeTextSheet()">Close</button>
-    </div>
-  </div>`;
+      <button class="modal-close" onclick="closeTextSheet()">Close</button>`, "closeTextSheet()");
 }
 function renderRestorePrompt(){
   const rp = state.restorePrompt;
   if(!rp) return "";
   const d = rp.data;
   const when = rp.exportedAt ? fmtStamp(rp.exportedAt) : "";
-  return `<div class="modal-backdrop" onclick="if(event.target===this) cancelRestore()">
-    <div class="modal-sheet">
-      <h3>Restore this backup?</h3>
+  return sheet(`<h3>Restore this backup?</h3>
       <p>${when ? "Made " + esc(when) + ". " : ""}It has ${d.sessions.length} logged workout${d.sessions.length === 1 ? "" : "s"} and ${d.workouts.length} saved workout${d.workouts.length === 1 ? "" : "s"}.</p>
       <p>This phone currently has ${state.sessions.length} logged and ${state.workouts.length} saved.</p>
       <button class="primary" onclick="applyRestore('merge')">Merge with this phone</button>
       <button class="secondary danger" onclick="applyRestore('replace')">Replace everything on this phone</button>
-      <button class="modal-close" onclick="cancelRestore()">Cancel</button>
-    </div>
-  </div>`;
+      <button class="modal-close" onclick="cancelRestore()">Cancel</button>`, "cancelRestore()");
 }
 
 // ---------- MAIN RENDER ----------

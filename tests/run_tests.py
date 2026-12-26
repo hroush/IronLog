@@ -57,8 +57,8 @@ def make_handler(site, app_path):
                 STATE[key] = value if key == "release" else value == "1"
                 return self.send(b"ok", "text/plain")
             if path == "/__test__/run.html":
-                return self.send(b'<!DOCTYPE html><meta charset="utf-8"><body><script src="suite.js"></script><script src="suite_library.js"></script><script>runAll()</script>')
-            if path in ("/__test__/suite.js", "/__test__/suite_library.js"):
+                return self.send(b'<!DOCTYPE html><meta charset="utf-8"><body><script src="suite.js"></script><script src="suite_library.js"></script><script src="suite_update.js"></script><script>runAll()</script>')
+            if path in ("/__test__/suite.js", "/__test__/suite_library.js", "/__test__/suite_update.js"):
                 return self.send((ROOT / "tests" / path.split("/")[-1]).read_bytes(), "text/javascript; charset=utf-8")
             if path == "/__test__/list.json":
                 return self.send(FIXTURE, "application/json")
