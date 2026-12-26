@@ -3565,6 +3565,7 @@ function renderPublish(){
     ${section("New", diff.added)}${section("Changed", diff.changed)}${section("No longer offered", diff.retired)}
     ${nothing ? `<p class="empty-note">No changes to publish.</p>` : ""}
     ${priv.length ? `<p class="small-note">Not offered, stays on your phone: ${esc(priv.map(l => l.name).join(", "))}</p>` : ""}
+    ${conflicts.length ? `<p class="small-note">To send, first choose Keep mine or Use published above.</p>` : ""}
     ${nothing || problems.length || conflicts.length ? "" : `<button class="primary" onclick="sendPublish()">Send list</button>
       <p class="small-note">Get the file onto your computer (email, AirDrop or Drive). Then ask Claude to publish it, or run: python tools/publish.py &lt;file&gt;</p>`}
   </main>`;
