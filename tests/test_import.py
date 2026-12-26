@@ -69,6 +69,23 @@ class Import(unittest.TestCase):
         self.assertEqual((used["leg curl hold"]["id"], backup["lifts"]), ("x1", []))
         self.assertEqual({s["workoutId"] for s in backup["sessions"]} | {backup["workouts"][0]["id"]}, {"w1"})
 
+    def test_rep_ranges_and_reps_only_columns(self):
+        backup, used, problems = self.convert(
+            "day 8,back squat,8 - 15,pullups,arnold press,6 - 10 reps\n12/22,95?,20+,3,40,8\n")
+        self.assertEqual(list(used), ["back squat", "pullups", "arnold press"])
+        self.assertEqual([e["sets"][0] for e in backup["sessions"][0]["entries"]],
+                         [{"weight": 95, "reps": 20}, {"weight": None, "reps": 3}, {"weight": 40, "reps": 8}])
+        self.assertEqual(sum("read as" in p for p in problems), 2)
+        self.assertEqual(list(self.convert("d,a,8\u201315,b,3 to 5\n12/22,1,2,3,4\n")[1]), ["a", "b"])
+        with self.assertRaises(SystemExit):
+            self.convert("d,a,8+\n12/22,1,2\n")
+
+    def test_bodyweight_zero_and_last_column_of_reps(self):
+        backup, _, problems = self.convert("d,tricep dip,,pullups\n12/22,0,4,3\n")
+        self.assertEqual([e["sets"][0] for e in backup["sessions"][0]["entries"]],
+                         [{"weight": None, "reps": 4}, {"weight": None, "reps": 3}])
+        self.assertFalse(any("outside" in p for p in problems))
+
 
 if __name__ == "__main__":
     unittest.main()

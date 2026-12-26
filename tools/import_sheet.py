@@ -4,8 +4,10 @@
     py tools/import_sheet.py day4.csv --match "glute outer=Cable Glute Kickback"
 
 One file per workout day. The first row is the workout's name followed by each
-exercise name above its two columns (weight, reps or seconds). Every other row
-is a date (month/day) and those pairs, one first set per exercise.
+exercise name above its two columns (weight, reps or seconds). The cell beside a
+name is empty or a rep range such as 8 - 15, which is not imported. A name with
+no such cell has one column, of reps. Every other row is a date (month/day) and
+those numbers, one first set per exercise.
 
 Load the result in the app with Back Up & Share > Restore > MERGE, not Replace.
 Importing again adds only new dates. It never changes a date already loaded, so
@@ -53,8 +55,18 @@ def own_lift(name):
     return lift
 
 
+def is_name(cell):
+    """A header cell that names an exercise, not a blank or a rep range."""
+    return bool(cell.strip()) and not re.fullmatch(
+        r"\s*\d+\s*(-|\u2013|\u2014|to)\s*\d+\s*(reps?)?\s*", cell, re.I)
+
+
 def number(text, where, problems):
     text = text.strip()
+    unsure = re.fullmatch(r"([\d.,]*\d)\s*[+?]+", text)     # 20+ or 95?
+    if unsure:
+        problems.append(f"{where}: \"{text}\" read as {unsure.group(1)}")
+        text = unsure.group(1)
     if re.fullmatch(r"\d{1,3}(,\d{3})+(\.\d+)?", text):
         text = text.replace(",", "")    # 1,080 is a thousand and eighty
     text = text.replace(",", ".")
@@ -71,15 +83,20 @@ def number(text, where, problems):
 
 
 def read_sheet(path):
-    """Returns (workout name, [(exercise, column)], [(row number, month, day, cells)], unread)."""
+    """Returns (workout name, [(exercise, column, width)], [(row number, month, day, cells)], unread)."""
     with open(path, encoding="utf-8-sig", errors="replace", newline="") as f:
         rows = list(csv.reader(f))
     if not rows:
         sys.exit(f"{path} is empty.")
     head = rows[0]
     title = " ".join(head[0].split()).title() or pathlib.Path(path).stem
-    columns = [(head[i].strip(), i) for i in range(1, len(head)) if head[i].strip()]
-    read = {i for _, column in columns for i in (column, column + 1)}
+    odd = [c.strip() for c in head[1:] if is_name(c) and c.strip()[0].isdigit()]
+    if odd:
+        sys.exit(f"{path}: the first row has \"{odd[0]}\", which is neither an exercise name nor a "
+                 "range like 8 - 15. Clear that cell or write it as a range.")
+    columns = [(head[i].strip(), i, 2 if i + 1 < len(head) and not is_name(head[i + 1]) else 1)
+               for i in range(1, len(head)) if is_name(head[i])]
+    read = {column + k for _, column, width in columns for k in range(width)}
     dated, unread = [], []
     for n, cells in enumerate(rows[1:], 2):
         # A date typed ahead, with nothing done yet, must not decide the years.
@@ -149,9 +166,9 @@ def convert(paths, matches=None, today=None, lifts=None, existing=None):
                             "columns, left out")
         if any(w["name"] == title for w in workouts):
             sys.exit(f"Two files are both called \"{title}\" in their first cell.")
-        exercises = [(find(name), column) for name, column in columns]
+        exercises = [(find(name), column, width) for name, column, width in columns]
         workouts.append({"id": workout_id, "name": title,
-                         "items": [{"liftId": l["id"], "name": l["name"]} for l, _ in exercises]})
+                         "items": [{"liftId": l["id"], "name": l["name"]} for l, _, _ in exercises]})
         recent, seen = {}, {}
         previous = None
         for row, date, cells in add_years(dated, today, path):
@@ -160,11 +177,15 @@ def convert(paths, matches=None, today=None, lifts=None, existing=None):
                 problems.append(f"{where}: {(date - previous).days} days after the row before; check the dates")
             previous = date
             entries = []
-            for slot, (lift, column) in enumerate(exercises):
-                pair = [cells[i] if i < len(cells) else "" for i in (column, column + 1)]
+            for slot, (lift, column, width) in enumerate(exercises):
+                pair = [cells[i] if i < len(cells) else "" for i in range(column, column + width)]
+                if width == 1:
+                    pair = ["", pair[0]]
                 weight, reps = (number(v, f"{where} {lift['name']}", problems) for v in pair)
                 if not weight and not reps:
                     continue
+                if weight == 0 and lift.get("equipment") == "bodyweight":
+                    weight = None               # how the app stores bodyweight
                 if reps is None:
                     problems.append(f"{where} {lift['name']}: weight {weight} with no reps")
                 if weight:
