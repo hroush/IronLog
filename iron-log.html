@@ -146,8 +146,9 @@
     border:1px solid var(--border); border-radius:6px; padding:12px 14px; margin-bottom:10px;
   }
   .result-row .info{flex:1; min-width:0;}
-  .name-row{display:block;}
-  .name-row .info-btn{margin-left:7px; vertical-align:text-bottom;}
+  .name-row{display:flex; align-items:center; gap:7px;}
+  .name-row > span:first-child{min-width:0; overflow-wrap:anywhere;}
+  .name-row .yours, .name-row .tag-inactive{white-space:nowrap; margin-left:0;}
   .result-row .name{font-weight:700; font-size:15.5px; text-decoration:underline;
     text-decoration-color:var(--accent); text-underline-offset:3px; cursor:pointer;}
   .info-btn{background:none; border:1px solid var(--border); color:var(--text-dim);
