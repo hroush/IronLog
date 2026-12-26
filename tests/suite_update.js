@@ -460,3 +460,12 @@ test("a swap or an added set keeps the skipped warm-up row", async () => {
   w.finishSession();
   eq(state(w).sessions.at(-1).entries[0].sets.map(x => x.row), [1, 2, 3]);
 });
+
+test("a swap with no skipped row stores no rows", async () => {
+  const w = await open();
+  freestyle(w, ["deadlift"]);
+  for(let i = 0; i < 3; i++) type(w, qa(w, ".set-grid input[inputmode=numeric]")[i], "8");
+  w.startSwap(0); w.pickLift("back-squat");
+  w.removeSet(0, 0); w.finishSession();
+  eq(state(w).sessions.at(-1).entries[0].sets, [{weight:null, reps:8}, {weight:null, reps:8}]);
+});
