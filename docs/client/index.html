@@ -1,0 +1,2984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1C1B1A">
+<title>Iron Log</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  :root{
+    --bg:#1C1B1A;
+    --surface:#242220;
+    --surface-2:#2E2B27;
+    --text:#F2EFE9;
+    --text-dim:#A9A196;
+    --accent:#C9A24B;
+    --accent-text:#1C1B1A;
+    --good:#7C8F5C;
+    --bad:#A85C48;
+    --border:#3A362F;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    height:100%; overscroll-behavior-y:contain;}
+  body{padding-bottom:env(safe-area-inset-bottom);}
+  #app{max-width:520px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column;}
+
+  h1,h2,h3{margin:0; letter-spacing:0.04em;}
+  .eyebrow{
+    font-size:12px; letter-spacing:0.18em; text-transform:uppercase;
+    color:var(--accent); font-weight:700; margin-bottom:4px;
+  }
+  .h-title{
+    font-size:26px; font-weight:800; text-transform:uppercase;
+    letter-spacing:0.03em; color:var(--text);
+  }
+
+  header.topbar{
+    padding:22px 20px 16px;
+    padding-top:calc(22px + env(safe-area-inset-top, 0px));
+    padding-left:calc(20px + env(safe-area-inset-left, 0px));
+    padding-right:calc(20px + env(safe-area-inset-right, 0px)); border-bottom:1px solid var(--border);
+    position:sticky; top:0; background:var(--bg); z-index:5;
+  }
+  .backrow{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+  .backbtn{
+    background:none; border:none; color:var(--text-dim); font-size:14px;
+    letter-spacing:0.08em; text-transform:uppercase; font-weight:700;
+    padding:6px 0; cursor:pointer;
+  }
+  .backbtn:active{color:var(--accent);}
+
+  main{flex:1; padding:20px; padding-bottom:60px;
+    padding-left:calc(20px + env(safe-area-inset-left, 0px)); padding-right:calc(20px + env(safe-area-inset-right, 0px));}
+
+  /* HOME */
+  .home-brand{text-align:left; padding:10px 0 30px;}
+  .home-brand .h-title{font-size:32px;}
+  .home-sub{color:var(--text-dim); font-size:14px; margin-top:6px;}
+  .menu-btn{
+    display:block; width:100%; text-align:left; background:var(--surface);
+    border:1px solid var(--border); border-left:4px solid var(--accent);
+    color:var(--text); padding:20px 18px; margin-bottom:14px; border-radius:6px;
+    font-size:18px; font-weight:700; text-transform:uppercase; letter-spacing:0.03em;
+    cursor:pointer;
+  }
+  .menu-btn .sub{
+    display:block; font-size:12.5px; font-weight:400; text-transform:none;
+    letter-spacing:0; color:var(--text-dim); margin-top:4px;
+  }
+  .menu-btn:active{background:var(--surface-2);}
+  .menu-btn.ghost{
+    border-left-color:var(--border); background:transparent; padding:14px 18px;
+    font-size:14px; color:var(--text-dim); margin-top:10px;
+  }
+
+  /* FORM ELEMENTS */
+  label{display:block; font-size:12px; text-transform:uppercase; letter-spacing:0.1em;
+    color:var(--text-dim); margin:18px 0 8px; font-weight:700;}
+  label:first-child{margin-top:0;}
+  input[type=text], input[type=number], input[type=date], select, textarea{
+    width:100%; background:var(--surface); border:1px solid var(--border);
+    color:var(--text); padding:13px 12px; border-radius:6px; font-size:16px;
+    font-family:inherit;
+  }
+  textarea{min-height:80px; resize:vertical;}
+  select{appearance:none; -webkit-appearance:none;
+    background-image:linear-gradient(45deg, transparent 50%, var(--accent) 50%), linear-gradient(135deg, var(--accent) 50%, transparent 50%);
+    background-position: calc(100% - 20px) center, calc(100% - 15px) center;
+    background-size:5px 5px, 5px 5px; background-repeat:no-repeat;}
+  .field-row{display:flex; align-items:center; gap:10px; margin-top:14px;}
+  .field-row input[type=checkbox]{width:20px; height:20px; accent-color:var(--accent);}
+  .field-row label{margin:0; font-size:14px; text-transform:none; letter-spacing:0; color:var(--text);}
+
+  .checkgrid{display:grid; grid-template-columns:1fr 1fr; gap:8px 14px; margin-top:8px;}
+  .checkgrid .field-row{margin-top:0;}
+
+  button.primary{
+    width:100%; background:var(--accent); color:var(--accent-text); border:none;
+    padding:16px; border-radius:6px; font-size:16px; font-weight:800;
+    text-transform:uppercase; letter-spacing:0.06em; margin-top:24px; cursor:pointer;
+  }
+  button.primary:active{opacity:0.85;}
+  button.secondary{
+    width:100%; background:transparent; color:var(--text-dim); border:1px solid var(--border);
+    padding:14px; border-radius:6px; font-size:14px; font-weight:700;
+    text-transform:uppercase; letter-spacing:0.05em; margin-top:10px; cursor:pointer;
+  }
+  button.danger{color:var(--bad); border-color:var(--bad);}
+
+  .search-input{margin-bottom:16px;}
+  .filter-row{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;}
+  .filter-row select{padding:10px 22px 10px 10px; font-size:13px;}
+  .lift-row{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    background:var(--surface); border:1px solid var(--border); border-radius:6px;
+    padding:14px; margin-bottom:8px; cursor:pointer;
+  }
+  .lift-row:active{background:var(--surface-2);}
+  .lift-row .name{font-weight:700; font-size:15px;}
+  .lift-row .meta{font-size:12px; color:var(--text-dim); margin-top:2px; text-transform:capitalize;}
+  .inc-btn{flex-shrink:0; background:none; border:1px solid var(--good); color:var(--text); border-radius:4px;
+    font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; padding:9px 8px; min-width:84px; cursor:pointer;}
+  .inc-btn.off{border-color:var(--bad); color:var(--bad);}
+  .link-btn{background:none; border:none; padding:6px 0 0; color:var(--text-dim); font-size:12px; text-decoration:underline; cursor:pointer;}
+  .tag-inactive{font-size:10px; text-transform:uppercase; letter-spacing:0.06em;
+    color:var(--bad); border:1px solid var(--bad); border-radius:3px; padding:2px 6px;}
+
+  .empty-note{color:var(--text-dim); font-size:14px; margin:16px 0; line-height:1.5;}
+
+  /* WORKOUT RESULT */
+  .plate{
+    width:34px; height:34px; min-width:34px; border-radius:50%; background:var(--accent);
+    color:var(--accent-text); display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:14px;
+  }
+  .result-row{
+    display:flex; align-items:center; gap:12px; background:var(--surface);
+    border:1px solid var(--border); border-radius:6px; padding:12px 14px; margin-bottom:10px;
+  }
+  .result-row .info{flex:1; min-width:0;}
+  .name-row{display:flex; align-items:center; gap:7px;}
+  .result-row .name{font-weight:700; font-size:15.5px; text-decoration:underline;
+    text-decoration-color:var(--accent); text-underline-offset:3px; cursor:pointer;}
+  .info-btn{background:none; border:1px solid var(--border); color:var(--text-dim);
+    border-radius:50%; width:20px; height:20px; min-width:20px; font-size:12px; line-height:1;
+    cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:0;}
+  .info-btn:active{color:var(--accent); border-color:var(--accent);}
+  .result-row .meta{font-size:12px; color:var(--text-dim); margin-top:3px; text-transform:capitalize;}
+  .reroll{background:none; border:1px solid var(--border); color:var(--text-dim);
+    border-radius:50%; width:32px; height:32px; font-size:15px; cursor:pointer;}
+  .reroll:active{color:var(--accent); border-color:var(--accent);}
+
+  /* MODAL */
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:50;
+    display:flex; align-items:flex-end;
+  }
+  .modal-sheet{
+    background:var(--surface); width:100%; max-width:520px; margin:0 auto;
+    border-radius:16px 16px 0 0; padding:24px 20px 32px; border-top:1px solid var(--border);
+    padding-bottom:calc(32px + env(safe-area-inset-bottom, 0px));
+    max-height:calc(100vh - env(safe-area-inset-top, 0px) - 12px);
+    max-height:calc(100dvh - env(safe-area-inset-top, 0px) - 12px); overflow-y:auto;
+  }
+  .modal-sheet h3{font-size:20px; text-transform:uppercase; margin-bottom:10px;}
+  .modal-sheet p{color:var(--text-dim); line-height:1.6; font-size:15px;}
+  .modal-close{width:100%; margin-top:18px; background:var(--surface-2); color:var(--text);
+    border:1px solid var(--border); padding:13px; border-radius:6px; font-weight:700;
+    text-transform:uppercase; letter-spacing:0.05em; cursor:pointer;}
+
+  .toast{
+    position:fixed; bottom:calc(24px + env(safe-area-inset-bottom, 0px)); left:50%; transform:translateX(-50%);
+    background:var(--good); color:#fff; padding:10px 18px; border-radius:20px;
+    font-size:13px; font-weight:700; z-index:60; box-shadow:0 4px 14px rgba(0,0,0,0.3);
+  }
+
+  .divider{height:1px; background:var(--border); margin:22px 0;}
+  .station-card{background:var(--surface); border:1px solid var(--border); border-radius:8px;
+    padding:14px; margin-bottom:16px;}
+  .station-header{font-weight:800; text-transform:uppercase; letter-spacing:0.04em;
+    font-size:14px; color:var(--accent); margin-bottom:10px;}
+  .small-note{font-size:12px; color:var(--text-dim); line-height:1.6;}
+  a.filelink{color:var(--accent);}
+  /* ---- workout tracking ---- */
+  .pill{font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--accent);
+    border:1px solid var(--accent); border-radius:4px; padding:5px 9px; font-weight:700; white-space:nowrap;}
+  .tabs{display:flex; gap:8px; margin-bottom:16px;}
+  .tab{flex:1; background:var(--surface); border:1px solid var(--border); color:var(--text-dim);
+    padding:11px; border-radius:6px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em;
+    font-size:13px; cursor:pointer;}
+  .tab.on{background:var(--accent); color:var(--accent-text); border-color:var(--accent);}
+  .entry-card{background:var(--surface); border:1px solid var(--border); border-radius:8px;
+    padding:14px; margin-bottom:14px;}
+  .entry-head{display:flex; justify-content:space-between; align-items:flex-start; gap:8px;}
+  .entry-title{display:flex; align-items:center; gap:7px; min-width:0; flex-wrap:wrap;}
+  .entry-name{font-weight:800; font-size:16px;}
+  .entry-actions{display:flex; gap:6px; flex-shrink:0;}
+  .icon-btn{background:none; border:1px solid var(--border); color:var(--text-dim); border-radius:6px;
+    width:34px; height:34px; font-size:16px; line-height:1; cursor:pointer; padding:0;}
+  .icon-btn:active{color:var(--accent); border-color:var(--accent);}
+  .entry-note{font-size:12px; color:var(--text-dim); margin-top:4px; line-height:1.5;}
+  .entry-note.planned{color:var(--accent);}
+  .set-grid{display:grid; grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 34px; gap:8px; align-items:center; margin-top:12px;}
+  .set-grid .hd{font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--text-dim); font-weight:700;}
+  .set-num{text-align:center; color:var(--text-dim); font-weight:700;}
+  .set-grid input{padding:11px 8px; text-align:center; min-width:0;}
+  .session-card{background:var(--surface); border:1px solid var(--border); border-radius:8px; margin-bottom:10px; overflow:hidden;}
+  .session-head{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px; cursor:pointer;}
+  .session-head .name{font-weight:700; font-size:15px;}
+  .session-head .meta{font-size:12px; color:var(--text-dim); margin-top:2px;}
+  .chev{color:var(--text-dim);}
+  .session-detail{padding:0 14px 14px; border-top:1px solid var(--border);}
+  .session-lift{padding:10px 0; border-bottom:1px solid var(--border);}
+  .session-lift:last-of-type{border-bottom:none;}
+  .tip-card{background:var(--surface-2); border:1px solid var(--accent); border-radius:8px; padding:14px; margin-bottom:16px;
+    font-size:14px; line-height:1.5;}
+  .tip-card p{margin:8px 0 0; color:var(--text-dim);}
+  .share-text{min-height:38vh; font-size:13px; font-family:ui-monospace,Menlo,Consolas,monospace; white-space:pre; line-height:1.5;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// ---------- BUILD FLAG ----------
+// The client version is produced from this same file by flipping this flag.
+// Client data uses its own storage keys so a trainer testing both builds on
+// one device never mixes the two.
+const CLIENT_MODE = true;
+const KEY_PREFIX = CLIENT_MODE ? "ironlogc_" : "ironlog_";
+const K_LIFTS = KEY_PREFIX + "lifts";
+const K_HISTORY = KEY_PREFIX + "history";   // recently generated workouts (not logged sessions)
+const K_PRESETS = KEY_PREFIX + "presets";
+const K_WORKOUTS = KEY_PREFIX + "workouts";
+const K_SESSIONS = KEY_PREFIX + "sessions";
+const K_SETTINGS = KEY_PREFIX + "settings";
+const K_DRAFT = KEY_PREFIX + "draft";
+const K_SCHEMA = KEY_PREFIX + "schema";
+const SCHEMA_VERSION = 2;
+const K_LIBRARY = KEY_PREFIX + "library";   // which built-in library fixes this device has had
+const SEED_REV = 1;
+const APP_VERSION = "2026-12-26";
+const TRAINER_ONLY_PAGES = ["stations", "presets", "presetEdit", "data"];
+
+const MUSCLES = ["chest","back","shoulders","biceps","triceps","forearms","abs","quads","hamstrings","glutes","calves"];
+const EQUIPMENT = ["barbell","dumbbell","bodyweight","machine","cable","kettlebell","band","other"];
+const TAGS = ["strength","agility","stability","mobility","cardio"];
+
+const WORKOUT_TYPES = {
+  push:      { label:"Push",      buckets:{ chest:["chest"], shoulders:["shoulders"], triceps:["triceps"], quads:["quads"] } },
+  pull:      { label:"Pull",      buckets:{ back:["back"], biceps:["biceps"], forearms:["forearms"], hamstrings:["hamstrings"], glutes:["glutes"] } },
+  legs:      { label:"Legs",      buckets:{ quads:["quads"], hamstrings:["hamstrings"], glutes:["glutes"], calves:["calves"] } },
+  upper:     { label:"Upper Body",buckets:{ chest:["chest"], back:["back"], shoulders:["shoulders"], biceps:["biceps"], triceps:["triceps"], forearms:["forearms"] } },
+  full_body: { label:"Full Body", buckets:{ chest:["chest"], back:["back"], shoulders:["shoulders"], arms:["biceps","triceps","forearms"], legs:["quads","hamstrings","glutes","calves"], core:["abs"] } },
+  // Abs/core is picked by primary muscle and ignores tags: many core moves
+  // (Pallof Press, Side Plank, Bird Dog, Mountain Climber...) aren't tagged strength.
+  core:      { label:"Abs / Core", primary:["abs"] },
+  agility:   { label:"Agility",   tag:"agility" },
+  stability: { label:"Stability", tag:"stability" },
+  mobility:  { label:"Mobility",  tag:"mobility" },
+  cardio:    { label:"Cardio",    tag:"cardio" },
+  custom:    { label:"Custom (tags / muscles)", custom:true }
+};
+
+const RAW_SEED_LIFTS = [{"id": "barbell-bench-press", "name": "Barbell Bench Press", "description": "Lie on a flat bench, lower the bar to mid-chest, press up to lockout.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 1, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "incline-barbell-bench-press", "name": "Incline Barbell Bench Press", "description": "Bench set to ~30-45 degrees, lower bar to upper chest, press up.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 1, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "decline-barbell-bench-press", "name": "Decline Barbell Bench Press", "description": "Bench declined, lower bar to lower chest, press to lockout.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 1, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "dumbbell-bench-press", "name": "Dumbbell Bench Press", "description": "Press two dumbbells from chest level to full extension, lying on a flat bench.", "tags": ["strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 1, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "incline-dumbbell-press", "name": "Incline Dumbbell Press", "description": "Press dumbbells from shoulder level to overhead on an inclined bench.", "tags": ["strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 1, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "dumbbell-flye", "name": "Dumbbell Flye", "description": "Lying on a flat bench, sweep dumbbells out and up in an arc with slightly bent elbows.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 1, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "incline-dumbbell-flye", "name": "Incline Dumbbell Flye", "description": "Same arcing motion as a flat flye, performed on an inclined bench to target upper chest.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 1, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "cable-crossover", "name": "Cable Crossover", "description": "Standing between two cable towers, pull handles down and together in front of the body.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "cable", "chest": 1, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 0}, {"id": "push-up", "name": "Push-Up", "description": "Bodyweight press from a plank position, lowering the chest to the floor and pushing back up.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 1, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "chest-dip", "name": "Chest Dip", "description": "On parallel bars, lean forward and lower the body, driving mainly through the chest.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 1, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "machine-chest-press", "name": "Machine Chest Press", "description": "Seated machine press, pushing handles forward from chest level to full extension.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "machine", "chest": 1, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 0}, {"id": "pec-deck", "name": "Pec Deck", "description": "Seated machine, bring padded arms together in front of the chest in a hugging motion.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "machine", "chest": 1, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 0}, {"id": "deadlift", "name": "Deadlift", "description": "Hinge at the hips to lift a loaded barbell from the floor to standing, keeping the back flat.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 1, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 1, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "sumo-deadlift", "name": "Sumo Deadlift", "description": "Wide-stance deadlift variation that shifts more load to the hips and inner thighs.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 1, "glutes": 1, "calves": 0, "support": 1, "active": 1}, {"id": "barbell-row", "name": "Barbell Row", "description": "Hinged over, row a loaded barbell to the lower chest/upper abdomen, squeezing the back.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 1, "shoulders": 0, "biceps": 2, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "pendlay-row", "name": "Pendlay Row", "description": "Strict, dead-stop barbell row performed from the floor each rep for a strict back contraction.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 1, "shoulders": 0, "biceps": 2, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "single-arm-dumbbell-row", "name": "Single-Arm Dumbbell Row", "description": "One knee and hand on a bench, row a dumbbell to the hip with the free arm.", "tags": ["strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 1, "shoulders": 0, "biceps": 2, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "pull-up", "name": "Pull-Up", "description": "Hang from a bar with an overhand grip and pull the chin above the bar.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 1, "shoulders": 0, "biceps": 2, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "chin-up", "name": "Chin-Up", "description": "Underhand-grip pull-up, pulling the chin above the bar with more bicep involvement.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 1, "shoulders": 0, "biceps": 1, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "lat-pulldown", "name": "Lat Pulldown", "description": "Seated, pull a cable bar down to the upper chest, leading with the elbows.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "cable", "chest": 0, "back": 1, "shoulders": 0, "biceps": 2, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "seated-cable-row", "name": "Seated Cable Row", "description": "Seated, pull a cable handle to the torso while keeping the back upright.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "cable", "chest": 0, "back": 1, "shoulders": 0, "biceps": 2, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "t-bar-row", "name": "T-Bar Row", "description": "Wedge one end of a barbell in a corner or landmine attachment, straddle it, and row the loaded end to the chest.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 1, "shoulders": 0, "biceps": 2, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "straight-arm-pulldown", "name": "Straight-Arm Pulldown", "description": "Standing at a cable, pull a straight bar down to the thighs with arms kept straight.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "cable", "chest": 0, "back": 1, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "face-pull", "name": "Face Pull", "description": "Pull a rope cable attachment toward the face, elbows high, to target rear delts and upper back.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "cable", "chest": 0, "back": 1, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "rack-pull", "name": "Rack Pull", "description": "Partial deadlift from knee height, emphasizing the upper back and lockout strength.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 1, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 2, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "overhead-press", "name": "Barbell Overhead Press", "description": "Standing, press a loaded barbell from shoulder height to full overhead lockout.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "dumbbell-shoulder-press", "name": "Dumbbell Shoulder Press", "description": "Press two dumbbells from shoulder height to overhead, seated or standing.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "arnold-press", "name": "Arnold Press", "description": "Dumbbell press that rotates from a palms-in start to a palms-out lockout overhead.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "lateral-raise", "name": "Dumbbell Lateral Raise", "description": "Raise dumbbells out to the sides until arms are roughly parallel to the floor.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "front-raise", "name": "Dumbbell Front Raise", "description": "Raise a dumbbell or dumbbells straight out in front to shoulder height.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "rear-delt-flye", "name": "Rear Delt Flye", "description": "Bent-over raise of dumbbells out to the sides, targeting the rear shoulder.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 2, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "high-pull", "name": "High Pull", "description": "Explosively pull a barbell from the thighs up to chest height, leading with the elbows and driving through the hips.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 1, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 2, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "machine-shoulder-press", "name": "Machine Shoulder Press", "description": "Seated machine press, pushing handles overhead from shoulder height.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "machine", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 0}, {"id": "cable-lateral-raise", "name": "Cable Lateral Raise", "description": "Single-arm cable raise out to the side for constant tension on the side delt.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "cable", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "barbell-curl", "name": "Barbell Curl", "description": "Standing, curl a barbell from thighs to shoulders, keeping elbows fixed.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 1, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "dumbbell-curl", "name": "Dumbbell Curl", "description": "Standing or seated, curl dumbbells from thighs to shoulders, alternating or together.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 1, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "hammer-curl", "name": "Hammer Curl", "description": "Dumbbell curl performed with a neutral, palms-facing-in grip throughout.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 1, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "preacher-curl", "name": "Preacher Curl", "description": "Curl a barbell or dumbbell with arms braced on an angled pad to isolate the biceps.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 1, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "concentration-curl", "name": "Concentration Curl", "description": "Seated, brace the elbow against the inner thigh and curl a single dumbbell.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 1, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "cable-curl", "name": "Cable Curl", "description": "Standing at a low cable pulley, curl a bar or handle up toward the shoulders.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "cable", "chest": 0, "back": 0, "shoulders": 0, "biceps": 1, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "incline-dumbbell-curl", "name": "Incline Dumbbell Curl", "description": "Seated back on an inclined bench, curl dumbbells with the arms hanging behind the torso.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 1, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "close-grip-bench-press", "name": "Close-Grip Bench Press", "description": "Bench press with hands shoulder-width or closer to emphasize the triceps.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 2, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 1, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "tricep-pushdown", "name": "Tricep Pushdown", "description": "Standing at a high cable, push a bar or rope down to full elbow extension.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "cable", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 1, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "overhead-tricep-extension", "name": "Overhead Tricep Extension", "description": "Extend a dumbbell or cable overhead from behind the head to full lockout.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 1, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "skull-crusher", "name": "Skull Crusher", "description": "Lying on a bench, lower a barbell or EZ-bar to the forehead and extend back up.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 1, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "dumbbell-kickback", "name": "Dumbbell Kickback", "description": "Hinged over, extend a dumbbell straight back until the arm is locked out.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 1, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "tricep-dip", "name": "Tricep Dip", "description": "Bench or bar dip performed upright to emphasize the triceps over the chest.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 2, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 1, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "diamond-push-up", "name": "Diamond Push-Up", "description": "Push-up with hands close together forming a diamond shape to bias the triceps.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 2, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 1, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "wrist-curl", "name": "Wrist Curl", "description": "Seated, forearms on thighs or a bench, curl a barbell up using only the wrists.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 1, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "reverse-wrist-curl", "name": "Reverse Wrist Curl", "description": "Same setup as a wrist curl, performed with palms facing down to hit the extensors.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 1, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "farmers-carry", "name": "Farmer's Carry", "description": "Walk for distance or time while holding a heavy dumbbell or kettlebell in each hand.", "tags": ["stability", "strength"], "movement_type": "compound", "single_side": 0, "equipment": "dumbbell", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 1, "abs": 2, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "reverse-curl", "name": "Reverse Curl", "description": "Barbell curl performed with an overhand grip to target the forearms and brachialis.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 2, "triceps": 0, "forearms": 1, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "plank", "name": "Plank", "description": "Hold a straight-body position on forearms and toes, bracing the core.", "tags": ["stability", "strength"], "movement_type": "isolated", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "hanging-leg-raise", "name": "Hanging Leg Raise", "description": "Hang from a bar and raise the legs to hip height or higher, controlling the descent.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 2, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "cable-crunch", "name": "Cable Crunch", "description": "Kneeling at a high cable, crunch down by flexing the spine against resistance.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "cable", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "ab-wheel-rollout", "name": "Ab Wheel Rollout", "description": "Kneeling, roll a wheel forward and back while keeping the core braced.", "tags": ["stability", "strength"], "movement_type": "compound", "single_side": 0, "equipment": "other", "chest": 0, "back": 2, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "russian-twist", "name": "Russian Twist", "description": "Seated, lean back slightly and rotate the torso side to side, optionally holding weight.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "sit-up", "name": "Sit-Up", "description": "Lying on the back, curl the torso up to a seated position and lower back down.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "bicycle-crunch", "name": "Bicycle Crunch", "description": "Lying on the back, alternate bringing opposite elbow to knee in a pedaling motion.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "mountain-climber", "name": "Mountain Climber", "description": "From a plank, drive knees alternately toward the chest at pace.", "tags": ["agility", "cardio"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 2, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "leg-raise", "name": "Lying Leg Raise", "description": "Lying flat, raise straight legs to vertical and lower with control.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 2, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "back-squat", "name": "Barbell Back Squat", "description": "Bar on the upper back, squat down until thighs are at least parallel, then stand.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 2, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "front-squat", "name": "Barbell Front Squat", "description": "Bar racked on the front shoulders, squat down keeping the torso upright.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "leg-press", "name": "Leg Press", "description": "Seated on a sled machine, press a loaded platform away using the legs.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "machine", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 2, "glutes": 2, "calves": 0, "support": 0, "active": 0}, {"id": "leg-extension", "name": "Leg Extension", "description": "Seated machine, extend the knees to lift a padded lever, isolating the quads.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "machine", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 0}, {"id": "walking-lunge", "name": "Walking Lunge", "description": "Step forward into a lunge, alternating legs while moving across the floor.", "tags": ["strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 2, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "bulgarian-split-squat", "name": "Bulgarian Split Squat", "description": "Rear foot elevated on a bench, squat down on the front leg.", "tags": ["strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "goblet-squat", "name": "Goblet Squat", "description": "Hold a dumbbell or kettlebell at the chest and squat down between the legs.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "step-up", "name": "Step-Up", "description": "Step up onto a bench or box leading with one leg, then step back down.", "tags": ["strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "hack-squat", "name": "Hack Squat", "description": "Machine squat performed on an angled sled, targeting the quads with back support.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "machine", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 0, "active": 0}, {"id": "romanian-deadlift", "name": "Romanian Deadlift", "description": "Hinge at the hips with a slight knee bend, lowering a barbell along the legs.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 1, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "lying-leg-curl", "name": "Lying Leg Curl", "description": "Lying face down on a machine, curl the heels toward the glutes against resistance.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "machine", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 1, "glutes": 0, "calves": 0, "support": 0, "active": 0}, {"id": "seated-leg-curl", "name": "Seated Leg Curl", "description": "Seated machine, curl the lower legs down and back against a padded lever.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "machine", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 1, "glutes": 0, "calves": 0, "support": 0, "active": 0}, {"id": "good-morning", "name": "Good Morning", "description": "Bar on the back, hinge forward at the hips keeping legs mostly straight, then return.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 1, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "kettlebell-swing", "name": "Kettlebell Swing", "description": "Hip-hinge swing of a kettlebell from between the legs to chest height using hip drive.", "tags": ["agility", "strength", "cardio"], "movement_type": "compound", "single_side": 0, "equipment": "kettlebell", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 1, "glutes": 1, "calves": 0, "support": 1, "active": 1}, {"id": "glute-ham-raise", "name": "Glute-Ham Raise", "description": "Anchored at the ankles, lower the torso forward and curl back up using the hamstrings.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "other", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 1, "glutes": 2, "calves": 0, "support": 1, "active": 0}, {"id": "single-leg-rdl", "name": "Single-Leg Romanian Deadlift", "description": "Balance on one leg and hinge forward, lowering a dumbbell while the other leg extends back.", "tags": ["stability", "strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 1, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "hip-thrust", "name": "Barbell Hip Thrust", "description": "Upper back on a bench, drive the hips up under a loaded barbell.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 2, "glutes": 1, "calves": 0, "support": 0, "active": 1}, {"id": "glute-bridge", "name": "Glute Bridge", "description": "Lying on the floor, drive the hips up by squeezing the glutes, then lower.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 2, "glutes": 1, "calves": 0, "support": 0, "active": 1}, {"id": "cable-kickback", "name": "Cable Glute Kickback", "description": "Ankle cuff attached to a low cable, kick the leg back and up against resistance.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "cable", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 2, "glutes": 1, "calves": 0, "support": 0, "active": 1}, {"id": "glute-bridge-machine", "name": "Machine Glute Bridge", "description": "Seated/lying machine variation of the hip thrust with fixed range of motion.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "machine", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 2, "glutes": 1, "calves": 0, "support": 0, "active": 0}, {"id": "clamshell", "name": "Clamshell", "description": "Lying on the side with knees bent, open the top knee against a band for glute activation.", "tags": ["stability", "mobility"], "movement_type": "isolated", "single_side": 1, "equipment": "band", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 1, "calves": 0, "support": 0, "active": 1}, {"id": "standing-calf-raise", "name": "Standing Calf Raise", "description": "Standing on a raised platform, rise onto the toes and lower with control.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "machine", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 1, "support": 0, "active": 0}, {"id": "seated-calf-raise", "name": "Seated Calf Raise", "description": "Seated machine with weight on the knees, raise the heels by extending the ankles.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "machine", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 1, "support": 0, "active": 0}, {"id": "donkey-calf-raise", "name": "Donkey Calf Raise", "description": "Hinged forward at the hips, raise the heels using a machine or partner load on the hips.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "machine", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 1, "support": 0, "active": 0}, {"id": "single-leg-calf-raise", "name": "Single-Leg Calf Raise", "description": "Standing on one foot, often on a step, raise and lower the heel through a full range.", "tags": ["strength","stability"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 1, "support": 0, "active": 1}, {"id": "lateral-shuffle", "name": "Lateral Shuffle", "description": "Stay low and shuffle sideways between two points, staying light on the feet.", "tags": ["agility"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 2, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "box-jump", "name": "Box Jump", "description": "Explosively jump from the ground onto a raised box, landing softly.", "tags": ["agility", "strength"], "movement_type": "compound", "single_side": 0, "equipment": "other", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 2, "support": 1, "active": 1}, {"id": "jump-rope", "name": "Jump Rope", "description": "Continuous rope jumping for footwork, timing, and calf/cardio endurance.", "tags": ["agility", "cardio"], "movement_type": "compound", "single_side": 0, "equipment": "other", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 1, "support": 1, "active": 1}, {"id": "ladder-drills", "name": "Agility Ladder Drills", "description": "Quick, patterned footwork through a flat agility ladder on the ground.", "tags": ["agility"], "movement_type": "compound", "single_side": 0, "equipment": "other", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 2, "hamstrings": 0, "glutes": 0, "calves": 2, "support": 1, "active": 1}, {"id": "cone-drills", "name": "Cone Drills", "description": "Sprint and change direction sharply around a set of cones.", "tags": ["agility"], "movement_type": "compound", "single_side": 0, "equipment": "other", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 2, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "broad-jump", "name": "Broad Jump", "description": "Jump forward for maximum horizontal distance from a standing start, landing under control.", "tags": ["agility", "strength"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 2, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "icky-shuffle", "name": "Icky Shuffle (Ladder)", "description": "Two-foot-in, one-foot-out ladder pattern for fast, coordinated footwork.", "tags": ["agility"], "movement_type": "compound", "single_side": 0, "equipment": "other", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 2, "hamstrings": 0, "glutes": 0, "calves": 2, "support": 1, "active": 1}, {"id": "burpee", "name": "Burpee", "description": "Drop to a push-up, kick back to plank, then jump up explosively - full-body conditioning.", "tags": ["agility", "strength", "cardio"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 1, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 1, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "clean-and-press", "name": "Clean and Press", "description": "Pull a barbell from the floor to the shoulders, then press it overhead.", "tags": ["strength", "agility"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 1, "shoulders": 1, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 2, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "thruster", "name": "Thruster", "description": "Front squat that flows directly into an overhead press as you stand.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "power-snatch", "name": "Power Snatch", "description": "Explosively pull a barbell from the floor to overhead in one continuous motion.", "tags": ["strength", "agility"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 1, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 2, "hamstrings": 2, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "turkish-get-up", "name": "Turkish Get-Up", "description": "From lying down to standing while holding a weight locked out overhead, step by step.", "tags": ["stability", "strength"], "movement_type": "compound", "single_side": 1, "equipment": "kettlebell", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 2, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "zercher-squat", "name": "Zercher Squat", "description": "Cradle a barbell in the crooks of the elbows and squat down, keeping the torso upright.", "tags": ["strength", "stability"], "movement_type": "compound", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "landmine-press", "name": "Landmine Press", "description": "Press one end of a barbell, wedged in a corner or landmine attachment, up and away from the shoulder.", "tags": ["strength"], "movement_type": "compound", "single_side": 1, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "chest-supported-row", "name": "Chest-Supported Row", "description": "Lying face-down on an inclined bench, row dumbbells up toward the hips, keeping the chest pinned to the pad.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "dumbbell", "chest": 0, "back": 1, "shoulders": 0, "biceps": 2, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "zottman-curl", "name": "Zottman Curl", "description": "Curl a dumbbell with palms up, then rotate the wrists and lower it with palms facing down.", "tags": ["strength"], "movement_type": "isolated", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 1, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "barbell-shrug", "name": "Barbell Shrug", "description": "Holding a loaded barbell at arm's length, elevate the shoulders straight up and lower with control.", "tags": ["strength"], "movement_type": "isolated", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 1, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 2, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "lateral-lunge", "name": "Lateral Lunge", "description": "Step out to the side and sit back into that hip while the other leg stays straight, then push back to center.", "tags": ["strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 2, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "nordic-hamstring-curl", "name": "Nordic Hamstring Curl", "description": "Kneeling with the ankles anchored, lower the torso forward as slowly as possible using the hamstrings, then push back up.", "tags": ["strength"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 1, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "lopsided-deadlift", "name": "Lopsided Deadlift", "description": "Hold one end of a barbell with weight loaded only on the far end, and deadlift it up while resisting the pull to one side.", "tags": ["stability", "strength"], "movement_type": "compound", "single_side": 1, "equipment": "barbell", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 2, "abs": 2, "quads": 2, "hamstrings": 1, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "single-leg-glute-bridge", "name": "Single-Leg Glute Bridge", "description": "Bridge the hips up using one leg at a time, keeping the resting leg extended in the air.", "tags": ["stability", "strength"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 2, "glutes": 1, "calves": 0, "support": 1, "active": 1}, {"id": "pallof-press", "name": "Pallof Press", "description": "Standing sideways to a low cable, press the handle straight out from the chest and resist the pull rotating your torso.", "tags": ["stability"], "movement_type": "isolated", "single_side": 1, "equipment": "cable", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "bird-dog", "name": "Bird Dog", "description": "From all fours, extend the opposite arm and leg at the same time while keeping the spine neutral, then switch sides.", "tags": ["stability", "mobility"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "side-plank", "name": "Side Plank", "description": "Balance on one forearm and the side of one foot, keeping the body in a straight line with the hips lifted.", "tags": ["stability"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "suitcase-carry", "name": "Suitcase Carry", "description": "Walk for distance or time holding a single heavy dumbbell or kettlebell at your side, resisting the urge to lean.", "tags": ["stability", "strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 2, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "single-arm-overhead-carry", "name": "Single-Arm Overhead Carry", "description": "Walk for distance or time holding a dumbbell or kettlebell locked out overhead on one side.", "tags": ["stability", "strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 2, "abs": 2, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "copenhagen-plank", "name": "Copenhagen Plank", "description": "Side plank with the top leg resting on a bench, targeting the inner-thigh and hip stabilizers of the bottom leg.", "tags": ["stability", "mobility"], "movement_type": "isolated", "single_side": 1, "equipment": "other", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 2, "hamstrings": 2, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "single-leg-step-down", "name": "Single-Leg Step-Down", "description": "Standing on a bench or box on one leg, slowly lower the other foot to tap the floor and drive back up.", "tags": ["stability", "strength"], "movement_type": "compound", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "kettlebell-windmill", "name": "Kettlebell Windmill", "description": "Press a kettlebell overhead, then hinge sideways at the hips toward the opposite foot while keeping the arm locked out.", "tags": ["stability", "mobility"], "movement_type": "compound", "single_side": 1, "equipment": "kettlebell", "chest": 0, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 2, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "renegade-row", "name": "Renegade Row", "description": "From a push-up position with hands on dumbbells, row one dumbbell to the hip while balancing on the other arm, alternating sides.", "tags": ["stability", "strength"], "movement_type": "compound", "single_side": 1, "equipment": "dumbbell", "chest": 2, "back": 1, "shoulders": 0, "biceps": 2, "triceps": 0, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "landmine-rotation", "name": "Landmine Rotation", "description": "Hold the loaded end of a barbell, anchored in a corner or landmine attachment, at chest height and rotate it side to side using the core.", "tags": ["stability", "mobility"], "movement_type": "isolated", "single_side": 0, "equipment": "barbell", "chest": 0, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "worlds-greatest-stretch", "name": "World's Greatest Stretch", "description": "From a deep lunge, drop the back knee down and rotate the torso open toward the front leg, reaching an arm to the ceiling.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 2, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 1, "hamstrings": 2, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "cat-cow", "name": "Cat-Cow", "description": "On hands and knees, alternate arching the spine up toward the ceiling and dropping it down, moving through the whole back.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 1, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "thoracic-rotation", "name": "Thoracic Rotation (Open Book)", "description": "Lying on your side with knees bent, rotate the top arm and chest open toward the floor behind you, following it with your eyes.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 1, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "hip-90-90-switch", "name": "90/90 Hip Switch", "description": "Seated with both legs bent at 90 degrees, rotate the knees from one side to the other, keeping the torso tall.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 2, "glutes": 1, "calves": 0, "support": 0, "active": 1}, {"id": "deep-squat-hold", "name": "Deep Squat Hold", "description": "Sink into the bottom of a bodyweight squat and hold, using the elbows to gently press the knees out.", "tags": ["mobility", "stability"], "movement_type": "isolated", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 2, "support": 1, "active": 1}, {"id": "shoulder-dislocates", "name": "Shoulder Dislocates", "description": "Holding a band or pole with a wide grip, raise it overhead and behind the body, then return to the front.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 0, "equipment": "band", "chest": 0, "back": 2, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "hip-cars", "name": "Hip CARs", "description": "Standing and holding support, lift one knee up and slowly circle it through the full range of the hip joint.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 2, "hamstrings": 2, "glutes": 1, "calves": 0, "support": 1, "active": 1}, {"id": "ankle-mobility-drill", "name": "Ankle Mobility Drill", "description": "In a half-kneeling position, drive the front knee forward over the toes without the heel lifting, loosening the ankle.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 2, "hamstrings": 0, "glutes": 0, "calves": 1, "support": 0, "active": 1}, {"id": "walking-knee-hug", "name": "Walking Knee Hug", "description": "Walking forward, pull one knee up toward the chest with both hands, then step through and repeat on the other side.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 2, "glutes": 1, "calves": 0, "support": 0, "active": 1}, {"id": "scorpion-stretch", "name": "Scorpion Stretch", "description": "Lying face down with arms out, lift one leg and rotate it across the body toward the opposite hand.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 1, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 0, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "band-pull-apart", "name": "Band Pull-Apart", "description": "Holding a resistance band with arms extended in front, pull it apart by squeezing the shoulder blades together.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 0, "equipment": "band", "chest": 0, "back": 2, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "wall-slides", "name": "Wall Slides", "description": "Back against a wall with arms in a goalpost position, slide them overhead while keeping contact with the wall.", "tags": ["mobility"], "movement_type": "isolated", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 2, "shoulders": 1, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "cossack-squat", "name": "Cossack Squat", "description": "From a wide stance, shift the weight into one bent leg while the other stays straight, then push back to center.", "tags": ["mobility", "strength"], "movement_type": "compound", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 2, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "jumping-jacks", "name": "Jumping Jacks", "description": "Jump the feet out while raising the arms overhead, then jump back to a standing start, repeating at pace.", "tags": ["cardio"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "high-knees", "name": "High Knees", "description": "Run in place, driving the knees up toward the chest as quickly as possible.", "tags": ["cardio"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 1, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "butt-kickers", "name": "Butt Kickers", "description": "Jog in place, kicking the heels back to touch the glutes with each stride.", "tags": ["cardio"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 2, "hamstrings": 1, "glutes": 0, "calves": 0, "support": 0, "active": 1}, {"id": "shadow-boxing", "name": "Shadow Boxing", "description": "Throw continuous punch combinations against an imaginary opponent, staying light on the feet.", "tags": ["cardio"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 1, "biceps": 0, "triceps": 2, "forearms": 0, "abs": 2, "quads": 0, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "stair-sprints", "name": "Stair Sprints", "description": "Sprint up a flight of stairs at speed, then walk down to recover and repeat.", "tags": ["cardio", "agility"], "movement_type": "compound", "single_side": 0, "equipment": "other", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 2, "glutes": 0, "calves": 2, "support": 1, "active": 1}, {"id": "jump-rope-double-unders", "name": "Jump Rope Double-Unders", "description": "Jump rope with the rope passing under the feet twice per jump, requiring faster wrist speed and a higher hop.", "tags": ["cardio", "agility"], "movement_type": "compound", "single_side": 0, "equipment": "other", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 2, "hamstrings": 0, "glutes": 0, "calves": 1, "support": 1, "active": 1}, {"id": "jump-squat", "name": "Jump Squat", "description": "Squat down and explode upward into a jump, landing softly back into the squat.", "tags": ["cardio", "strength"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 0, "glutes": 2, "calves": 2, "support": 1, "active": 1}, {"id": "bear-crawl", "name": "Bear Crawl", "description": "On hands and feet with hips low, crawl forward moving opposite hand and foot together.", "tags": ["cardio", "stability"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 1, "quads": 2, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "kettlebell-snatch", "name": "Kettlebell Snatch", "description": "In one motion, pull a kettlebell from between the legs to locked out overhead, punching the hand through at the top.", "tags": ["cardio", "strength"], "movement_type": "compound", "single_side": 1, "equipment": "kettlebell", "chest": 0, "back": 0, "shoulders": 2, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 0, "hamstrings": 1, "glutes": 2, "calves": 0, "support": 1, "active": 1}, {"id": "sprawl", "name": "Sprawl", "description": "From standing, drop the hips down and kick the feet back into a plank, then hop the feet back in and stand tall.", "tags": ["cardio", "agility"], "movement_type": "compound", "single_side": 0, "equipment": "bodyweight", "chest": 2, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 2, "quads": 1, "hamstrings": 0, "glutes": 0, "calves": 0, "support": 1, "active": 1}, {"id": "jumping-lunge", "name": "Jumping Lunge", "description": "From a lunge position, jump and switch legs in the air, landing in a lunge on the opposite side.", "tags": ["cardio", "agility"], "movement_type": "compound", "single_side": 1, "equipment": "bodyweight", "chest": 0, "back": 0, "shoulders": 0, "biceps": 0, "triceps": 0, "forearms": 0, "abs": 0, "quads": 1, "hamstrings": 2, "glutes": 2, "calves": 0, "support": 1, "active": 1}];
+// In the client build every lift starts active - the machine and cable
+// exclusions in the starter library reflect one particular gym, not theirs.
+const SEED_LIFTS = RAW_SEED_LIFTS.map(l => CLIENT_MODE ? Object.assign({}, l, {active:1}) : l);
+
+// Pre-built workouts clients can copy and modify (lift ids from the library).
+const STARTER_WORKOUTS = [
+  { name:"Push Day", items:["barbell-bench-press","dumbbell-shoulder-press","incline-dumbbell-press","lateral-raise","tricep-pushdown","overhead-tricep-extension"] },
+  { name:"Pull Day", items:["barbell-row","pull-up","lat-pulldown","seated-cable-row","face-pull","barbell-curl","hammer-curl"] },
+  { name:"Leg Day", items:["back-squat","romanian-deadlift","walking-lunge","hip-thrust","bulgarian-split-squat","single-leg-calf-raise"] },
+  { name:"Upper Body", items:["barbell-bench-press","barbell-row","overhead-press","pull-up","dumbbell-curl","close-grip-bench-press"] },
+  { name:"Full Body", items:["back-squat","barbell-bench-press","barbell-row","overhead-press","romanian-deadlift","plank"] }
+];
+
+const CSV_COLUMNS = ["id","name","description","tags","movement_type","single_side","equipment",
+  ...MUSCLES, "support","active"];
+
+// Station types for class/circuit workouts - a separate vocabulary from
+// WORKOUT_TYPES since splits like "Compound Legs" vs "Isolated Legs" are
+// specific to running multiple simultaneous stations.
+const STATION_TYPES = {
+  arms:          { label:"Arms",           muscles:["biceps","triceps","forearms"] },
+  chest_back:    { label:"Chest / Back",   muscles:["chest","back"] },
+  shoulders:     { label:"Shoulders",      muscles:["shoulders"] },
+  compound_legs: { label:"Compound Legs",  muscles:["quads","hamstrings","glutes","calves"], movementType:"compound" },
+  isolated_legs: { label:"Isolated Legs",  muscles:["quads","hamstrings","glutes","calves"], movementType:"isolated" },
+  abs:           { label:"Abs / Core",     muscles:["abs"], anyTag:true },
+  push:          { label:"Push",           muscles:["chest","shoulders","triceps","quads"] },
+  pull:          { label:"Pull",           muscles:["back","biceps","forearms","hamstrings","glutes"] },
+  full_body:     { label:"Full Body",      muscles:null },
+  agility:       { label:"Agility",        tag:"agility" },
+  stability:     { label:"Stability",      tag:"stability" },
+  mobility:      { label:"Mobility",       tag:"mobility" },
+  cardio:        { label:"Cardio",         tag:"cardio" }
+};
+const STATION_TYPE_KEYS = Object.keys(STATION_TYPES);
+
+// ---------- STORAGE ----------
+// Brings any lift object up to the current schema, regardless of which
+// earlier version of the app it was saved under. Handles the
+// category -> tags migration specifically, plus general missing-field
+// safety so old or hand-edited data never crashes the app.
+let BACKFILLED_COUNT = 0;
+// Keys that must not be overwritten: their stored data is unreadable and could
+// not be copied aside.
+const lockedKeys = new Set();
+let writeFailed = false;
+const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+
+// Ids end up inside onclick strings, so anything unusual (from a CSV or a
+// restored file) is rewritten. The same input always gives the same output, so
+// saved workouts and history still match their lifts.
+function cleanId(s){
+  if(typeof s !== "string" || !s) return "";
+  if(SAFE_ID.test(s)) return s;
+  let hash = 0;
+  for(let i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
+  const base = s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  return (base || "id") + "-" + hash.toString(36);
+}
+function repairIds(list){
+  const taken = new Set(list.map(l => l.id));
+  const seen = new Set();
+  list.forEach(l => {
+    if(!l.id || seen.has(l.id)){ l.id = slugify(l.name, taken); taken.add(l.id); }
+    seen.add(l.id);
+  });
+  return list;
+}
+
+// ---------- unreadable data ----------
+function damagedKey(key){ return KEY_PREFIX + "bad_" + key.slice(KEY_PREFIX.length); }
+function keepDamaged(key, raw){
+  try{
+    const have = localStorage.getItem(damagedKey(key));
+    if(have === null) localStorage.setItem(damagedKey(key), raw);
+    else if(have !== raw) lockedKeys.add(key);
+  }catch(e){ lockedKeys.add(key); }
+}
+// Reads a stored value. Anything unreadable is copied aside before it can be
+// overwritten.
+function readStore(key){
+  let raw = null;
+  try{ raw = localStorage.getItem(key); }catch(e){}
+  if(raw === null || raw === "") return { raw:null, value:null };
+  try{ return { raw, value: JSON.parse(raw) }; }
+  catch(e){ keepDamaged(key, raw); return { raw, value:null }; }
+}
+function loadList(key, normalize){
+  const { raw, value } = readStore(key);
+  if(raw === null) return [];
+  if(!Array.isArray(value)){ keepDamaged(key, raw); return []; }
+  const out = value.map(x => { try{ return normalize(x); }catch(e){ return null; } }).filter(Boolean);
+  if(out.length !== value.length) keepDamaged(key, raw);
+  return out;
+}
+// A write that stays quiet on failure, for start-up and nice-to-have data.
+function tryWrite(key, value){
+  if(lockedKeys.has(key)) return false;
+  try{ localStorage.setItem(key, JSON.stringify(value)); return true; }
+  catch(e){ return false; }
+}
+function seedCopy(){ return JSON.parse(JSON.stringify(SEED_LIFTS)); }
+function storedSeedRev(){
+  const v = readStore(K_LIBRARY).value;
+  return v && typeof v.seedRev === "number" ? v.seedRev : 0;
+}
+// Fixes to built-in lifts that devices already have. Each only applies while
+// the lift still looks the way it shipped, and never changes "active".
+function applySeedPatches(lifts, rev){
+  if(rev < 1){
+    lifts.forEach(l => {
+      if(l.id === "single-leg-calf-raise" && l.tags.length === 1 && l.tags[0] === "stability") l.tags = ["strength", "stability"];
+    });
+  }
+  return lifts;
+}
+// Every tag in the system: the built-in ones first, then any others found on
+// lifts (added through the CSV, for example), A-Z.
+function allTags(){
+  const extra = new Set();
+  state.lifts.forEach(l => (l.tags || []).forEach(t => { if(!TAGS.includes(t)) extra.add(t); }));
+  return TAGS.concat(Array.from(extra).sort());
+}
+function tagLabel(t){ return t.charAt(0).toUpperCase() + t.slice(1); }
+// Tags are lowercase labels, so "Abs", " abs " and "ABS" are one tag. Spreadsheet
+// autocorrect likes to capitalise the first letter, which would otherwise make a
+// lift silently miss the "strength" pool and split one tag into two.
+function cleanTags(list){
+  const out = [];
+  list.forEach(t => {
+    if(t === null || t === undefined) return;
+    const c = String(t).trim().replace(/\s+/g, " ").toLowerCase();
+    if(c && !out.includes(c)) out.push(c);
+  });
+  return out;
+}
+
+function normalizeLift(l){
+  if(!Array.isArray(l.tags)){
+    l.tags = l.category ? [l.category] : ["strength"];
+  }
+  l.tags = cleanTags(l.tags);
+  if("category" in l) delete l.category;
+  MUSCLES.forEach(m=>{ if(typeof l[m] !== "number") l[m] = 0; });
+  if(typeof l.support !== "number") l.support = 0;
+  l.active = (l.active === 0 || l.active === false || l.active === "0") ? 0 : 1;
+  if(typeof l.single_side !== "number") l.single_side = 0;
+  if(typeof l.equipment !== "string") l.equipment = "other";
+  if(typeof l.movement_type !== "string") l.movement_type = "compound";
+  if(typeof l.description !== "string") l.description = "";
+  if(typeof l.name !== "string") l.name = "Unnamed Lift";
+  l.id = cleanId(l.id);   // blank ids are filled in by repairIds()
+  return l;
+}
+function loadLifts(){
+  const { raw, value } = readStore(K_LIFTS);
+  if(raw === null){
+    const fresh = seedCopy();
+    if(tryWrite(K_LIFTS, fresh)) tryWrite(K_LIBRARY, { seedRev: SEED_REV });
+    return fresh;
+  }
+  if(!Array.isArray(value)){ keepDamaged(K_LIFTS, raw); return seedCopy(); }
+  const good = value.filter(x => x && typeof x === "object" && !Array.isArray(x));
+  if(good.length !== value.length) keepDamaged(K_LIFTS, raw);
+  // Backfill any lift that's in the current library but missing from this
+  // device, without touching the ones it has.
+  const merged = backfillSeed(repairIds(good.map(normalizeLift)));
+  const rev = storedSeedRev();
+  const lifts = applySeedPatches(merged.lifts, rev);
+  if(merged.added) BACKFILLED_COUNT = merged.added;
+  // Return what was read even if the write fails.
+  const saved = JSON.stringify(lifts) === raw || tryWrite(K_LIFTS, lifts);
+  if(saved && rev < SEED_REV) tryWrite(K_LIBRARY, { seedRev: SEED_REV });
+  return lifts;
+}
+function saveLifts(lifts){ return persist(K_LIFTS, lifts); }
+function loadHistory(){
+  return loadList(K_HISTORY, h => h && Array.isArray(h.ids) ? { type:h.type, ts:h.ts, ids:h.ids.map(cleanId).filter(Boolean) } : null);
+}
+function saveHistory(type, ids){
+  const hist = state.history.concat([{type, ids, ts: Date.now()}]).slice(-3); // last 3 generated workouts
+  state.history = hist;
+  tryWrite(K_HISTORY, hist);
+}
+function getRecentlyUsedIds(limit){
+  const hist = state.history.slice(-limit);
+  const ids = new Set();
+  hist.forEach(h => h.ids.forEach(id => ids.add(id)));
+  return ids;
+}
+function normalizePreset(p){
+  if(!p || typeof p !== "object" || typeof p.name !== "string" || !Array.isArray(p.equipment)) return null;
+  return { id: cleanId(p.id) || uid(), name: p.name, equipment: p.equipment.filter(e => EQUIPMENT.includes(e)) };
+}
+function loadPresets(){ return loadList(K_PRESETS, normalizePreset); }
+function savePresets(presets){ return persist(K_PRESETS, presets); }
+
+// ---------- WORKOUT TRACKING: storage ----------
+// Writes can fail (storage full, private browsing). Say so instead of
+// silently losing a client's workout.
+function persist(key, value){
+  if(lockedKeys.has(key)){
+    showToast("Not saved - save the damaged data from the home screen first");
+    return false;
+  }
+  try{
+    if(value === null || value === undefined) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+    writeFailed = false;
+    return true;
+  }catch(e){
+    writeFailed = true;
+    showToast("Couldn't save - your browser's storage may be full or blocked");
+    return false;
+  }
+}
+
+function normalizeWorkout(w){
+  if(!w || typeof w !== "object") return null;
+  w.id = cleanId(w.id) || uid();
+  if(typeof w.name !== "string" || !w.name.trim()) w.name = "Workout";
+  if(!Array.isArray(w.items)) w.items = [];
+  w.items = w.items
+    .filter(it => it && typeof it.liftId === "string")
+    .map(it => ({ liftId: cleanId(it.liftId), name: typeof it.name === "string" ? it.name : "" }))
+    .filter(it => it.liftId);
+  return w;
+}
+// A blank lift id (an old CSV bug) is rebuilt from the name.
+function entryLiftId(e){ return cleanId(e.liftId) || slugify(String(e.name || "lift"), new Set()); }
+function normalizeEntry(e, set){
+  return {
+    slot: typeof e.slot === "number" ? e.slot : null,
+    plannedLiftId: cleanId(e.plannedLiftId) || null,
+    plannedName: typeof e.plannedName === "string" ? e.plannedName : "",
+    liftId: entryLiftId(e),
+    name: typeof e.name === "string" && e.name ? e.name : "Removed lift",
+    sets: (Array.isArray(e.sets) ? e.sets : []).filter(x => x && typeof x === "object").map(set)
+  };
+}
+function isEntry(e){ return e && typeof e.liftId === "string"; }
+function normalizeSession(s){
+  if(!s || typeof s !== "object") return null;
+  s.id = cleanId(s.id) || uid();
+  if(typeof s.date !== "string") s.date = todayStr();
+  s.entries = (Array.isArray(s.entries) ? s.entries : []).filter(isEntry).map(e => normalizeEntry(e, x => ({
+    weight: typeof x.weight === "number" ? x.weight : null,
+    reps: typeof x.reps === "number" ? x.reps : null
+  })));
+  s.unit = s.unit === "kg" ? "kg" : "lb";
+  s.workoutId = cleanId(s.workoutId) || null;
+  s.workoutName = typeof s.workoutName === "string" && s.workoutName ? s.workoutName : "Workout";
+  s.createdAt = typeof s.createdAt === "number" ? s.createdAt : 0;
+  return s;
+}
+function loadWorkouts(){ return loadList(K_WORKOUTS, normalizeWorkout); }
+function loadSessions(){ return loadList(K_SESSIONS, normalizeSession); }
+function loadSettings(){
+  const v = readStore(K_SETTINGS).value;
+  const s = v && typeof v === "object" ? v : {};
+  const num = v => (typeof v === "number" && isFinite(v) && v > 0) ? v : 0;
+  return {
+    unit: s.unit === "kg" ? "kg" : "lb",
+    tipDismissed: !!s.tipDismissed,
+    name: typeof s.name === "string" ? s.name.slice(0, 60) : "",
+    lastBackup: num(s.lastBackup),
+    remindAfter: num(s.remindAfter)
+  };
+}
+function saveSettings(){ return persist(K_SETTINGS, state.settings); }
+// The in-progress workout is saved on every change so closing the app
+// mid-session never loses what was typed.
+function loadDraft(){
+  const { raw, value:d } = readStore(K_DRAFT);
+  if(raw === null) return null;
+  if(!d || typeof d !== "object" || !Array.isArray(d.entries)){ if(raw !== "null") keepDamaged(K_DRAFT, raw); return null; }
+  d.entries = d.entries.filter(isEntry).map(e => {
+    const out = normalizeEntry(e, x => ({
+      weight: x.weight != null ? String(x.weight) : "",
+      reps: x.reps != null ? String(x.reps) : ""
+    }));
+    if(!out.sets.length) out.sets = [{weight:"", reps:""}];
+    return out;
+  });
+  d.id = cleanId(d.id) || uid();
+  if(typeof d.date !== "string") d.date = todayStr();
+  d.unit = d.unit === "kg" ? "kg" : "lb";
+  d.workoutId = cleanId(d.workoutId) || null;
+  d.workoutName = typeof d.workoutName === "string" && d.workoutName ? d.workoutName : "Workout";
+  d.editingSessionId = cleanId(d.editingSessionId) || null;
+  d.skipped = (Array.isArray(d.skipped) ? d.skipped : []).filter(x => x && typeof x.name === "string");
+  return d;
+}
+
+// Stored data carries a schema version so future changes to the saved shapes
+// can be converted instead of breaking existing devices.
+function migrateSchema(){
+  let v = 1;
+  try{ v = parseInt(localStorage.getItem(K_SCHEMA) || "1", 10); }catch(e){}
+  // v1 -> v2: workouts, sessions and settings were added. Nothing to convert;
+  // the loaders above default to empty. Add future conversions here.
+  if(v < SCHEMA_VERSION){
+    try{ localStorage.setItem(K_SCHEMA, String(SCHEMA_VERSION)); }catch(e){}
+  }
+}
+migrateSchema();
+
+// ---------- STATE ----------
+let state = {
+  page: "home",
+  lifts: loadLifts(),
+  history: loadHistory(),
+  presets: loadPresets(),
+  workouts: loadWorkouts(),
+  sessions: loadSessions(),
+  settings: loadSettings(),
+  draft: loadDraft(),
+  workoutDraft: null,
+  picker: null,
+  swapPrompt: null,
+  historyView: "date",
+  historyExpanded: null,
+  historyLiftId: null,
+  shareRange: "30",
+  restorePrompt: null,
+  importPrompt: null,
+  backupConfirm: null,
+  textSheet: null,
+  activePresetId: null,
+  workoutType: "push",
+  workoutTags: [],
+  workoutMuscles: [],
+  workoutCount: 5,
+  workoutResult: [],
+  searchQuery: "",
+  searchFilters: { tag:"", equipment:"", muscle:"", excluded:false },
+  editingId: null,
+  presetEditId: null,
+  modalLift: null,
+  toast: null,
+  stationCount: 5,
+  stationRounds: 6,
+  stationTypesSelected: [],
+  stationPresetId: "",
+  stationResult: null
+};
+
+function go(page, extra, opts){
+  if(CLIENT_MODE && TRAINER_ONLY_PAGES.includes(page)) page = "home";
+  closeOverlays();
+  state.page = page;
+  if(extra) Object.assign(state, extra);
+  trackPage(page, opts && opts.replace);
+  if(page === "workoutEdit" && extra && extra.workoutDraft) formBase.workoutEdit = formSnapshot();
+  render();
+  if(page === "edit" || page === "presetEdit") formBase[page] = formSnapshot();
+  window.scrollTo(0,0);
+}
+
+// One browser history entry per level of the app, plus one while a popup is
+// open, so the phone's Back button walks back through the app.
+let navStack = ["home"];
+let historyDepth = 0;
+let traveling = false;   // waiting for a history.go() we asked for
+const formBase = {};
+const hasHistory = typeof history !== "undefined" && typeof history.pushState === "function";
+if(hasHistory) historyDepth = (history.state && history.state.d) || 0;
+
+function trackPage(page, replace){
+  const at = navStack.indexOf(page);
+  if(at >= 0) navStack.length = at + 1;
+  else if(replace && navStack.length > 1) navStack[navStack.length - 1] = page;
+  else navStack.push(page);
+}
+function overlayOpen(){
+  return !!(state.modalLift || state.swapPrompt || state.textSheet || state.restorePrompt || state.importPrompt || state.backupConfirm);
+}
+function closeOverlays(){
+  state.modalLift = state.swapPrompt = state.textSheet = state.restorePrompt = state.importPrompt = state.backupConfirm = null;
+}
+function syncHistory(){
+  if(!hasHistory || traveling) return;
+  const want = navStack.length - 1 + (overlayOpen() ? 1 : 0);
+  if(want > historyDepth){
+    while(historyDepth < want) history.pushState({ d: ++historyDepth }, "");
+  } else if(want < historyDepth){
+    traveling = true;
+    history.go(want - historyDepth);
+  }
+}
+function formSnapshot(){
+  if(state.page === "workoutEdit"){
+    const d = state.workoutDraft;
+    return d ? JSON.stringify([d.name, d.items]) : "";
+  }
+  if(state.page !== "edit" && state.page !== "presetEdit") return "";
+  if(!document.querySelectorAll) return "";
+  return JSON.stringify(Array.from(document.querySelectorAll("#app main input, #app main textarea, #app main select"))
+    .map(el => el.type === "checkbox" ? el.checked : el.value));
+}
+function formDirty(){ return formBase[state.page] !== undefined && formSnapshot() !== formBase[state.page]; }
+function onBack(){
+  if(overlayOpen()){ closeOverlays(); render(); return; }
+  if(navStack.length <= 1){ syncHistory(); return; }
+  if(formDirty() && !confirm("Discard your changes?")){ syncHistory(); return; }
+  navStack.pop();
+  state.page = navStack[navStack.length - 1];
+  render();
+  window.scrollTo(0,0);
+}
+function goBack(fallback){
+  if(hasHistory && navStack.length > 1) history.back();
+  else if(navStack.length > 1) onBack();
+  else go(fallback || "home");
+}
+if(hasHistory && window.addEventListener){
+  window.addEventListener("popstate", e => {
+    const d = e.state && typeof e.state.d === "number" ? e.state.d : 0;
+    if(traveling){ traveling = false; historyDepth = d; syncHistory(); return; }
+    const forward = d > historyDepth;
+    historyDepth = d;
+    if(forward) syncHistory(); else onBack();
+  });
+}
+
+// The toast lives outside the app container so showing it never re-renders
+// the page (which would drop focus while someone is typing a set).
+function showToast(msg){
+  const old = document.getElementById("toast");
+  if(old) old.remove();
+  const el = document.createElement("div");
+  el.id = "toast";
+  el.className = "toast";
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(()=>{ if(el.parentNode) el.remove(); }, 1800);
+}
+
+function slugify(name, existingIds){
+  let base = name.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"");
+  if(!base) base = "item";
+  let id = base, n = 1;
+  while(existingIds.has(id)){ id = base + "-" + (++n); }
+  return id;
+}
+
+// ---------- WORKOUT GENERATION ----------
+// One test per thing ticked in Custom: a tag, or a muscle group the lift
+// mainly works (primary muscle).
+function customCriteria(){
+  return state.workoutTags.map(t => (l => l.tags.includes(t)))
+    .concat(state.workoutMuscles.map(m => (l => l[m] === 1)));
+}
+function poolFor(type){
+  const cfg = WORKOUT_TYPES[type];
+  return state.lifts.filter(l=>{
+    if(!l.active) return false;
+    if(cfg.custom){
+      return customCriteria().some(test => test(l));
+    }
+    if(cfg.primary) return cfg.primary.some(m => l[m] === 1);
+    if(cfg.tag) return l.tags.includes(cfg.tag);
+    if(!cfg.buckets) return l.tags.includes("strength");
+    const allMuscles = Object.values(cfg.buckets).flat();
+    return l.tags.includes("strength") && allMuscles.some(m => l[m] === 1 || l[m] === 2);
+  });
+}
+function getActivePreset(){
+  return state.presets.find(p => p.id === state.activePresetId) || null;
+}
+function poolForGeneration(){
+  let pool = poolFor(state.workoutType);
+  const preset = getActivePreset();
+  if(preset && preset.equipment && preset.equipment.length){
+    pool = pool.filter(l => preset.equipment.includes(l.equipment));
+  }
+  return pool;
+}
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+// Picks up to `count` lifts from pool, preferring ones not used in the
+// last couple of generated workouts. Falls back to reusing them if the
+// fresh pool isn't big enough to hit the requested count.
+function pickWithPreference(pool, avoidIds, count){
+  const fresh = shuffle(pool.filter(l => !avoidIds.has(l.id)));
+  const stale = shuffle(pool.filter(l => avoidIds.has(l.id)));
+  return fresh.concat(stale).slice(0, count);
+}
+
+// Distributes picks round-robin across the muscle buckets defined for a
+// workout type (e.g. Push = chest/shoulders/triceps/quads) so a generated
+// workout actually touches every intended muscle group instead of
+// randomly clustering on one or two. Still respects recent-avoidance
+// within each bucket.
+function bucketedPick(pool, bucketDefs, avoidIds, count){
+  const buckets = {};
+  Object.keys(bucketDefs).forEach(b => buckets[b] = []);
+  pool.forEach(l=>{
+    const assigned = new Set();
+    Object.entries(bucketDefs).forEach(([bucket, muscles])=>{
+      if(muscles.some(m => l[m]===1)) assigned.add(bucket);
+    });
+    if(assigned.size===0){
+      Object.entries(bucketDefs).forEach(([bucket, muscles])=>{
+        if(muscles.some(m => l[m]===2)) assigned.add(bucket);
+      });
+    }
+    assigned.forEach(b => buckets[b].push(l));
+  });
+  const bucketNames = shuffle(Object.keys(buckets));
+  const picked = [];
+  const usedIds = new Set();
+
+  function pickFrom(list){
+    const avail = list.filter(l => !usedIds.has(l.id));
+    if(!avail.length) return null;
+    const freshOnes = avail.filter(l => !avoidIds.has(l.id));
+    const chooseFrom = freshOnes.length ? freshOnes : avail;
+    return chooseFrom[Math.floor(Math.random()*chooseFrom.length)];
+  }
+
+  let progressed = true;
+  while(picked.length < count && progressed){
+    progressed = false;
+    for(const b of bucketNames){
+      if(picked.length >= count) break;
+      const pick = pickFrom(buckets[b]);
+      if(pick){ picked.push(pick); usedIds.add(pick.id); progressed = true; }
+    }
+  }
+  if(picked.length < count){
+    const remaining = shuffle(pool.filter(l => !usedIds.has(l.id)));
+    picked.push(...remaining.slice(0, count - picked.length));
+  }
+  return picked;
+}
+
+// Like bucketedPick, but each thing ticked in Custom (a tag or a muscle) gets
+// a turn, so a mix like Abs + Calves + Cardio covers all three instead of
+// landing wherever the biggest group happens to be.
+function criteriaPick(pool, criteria, avoidIds, count){
+  const groups = criteria.map(test => pool.filter(test));
+  const order = shuffle(groups.map((g, i) => i));
+  const picked = [];
+  const used = new Set();
+  function pickFrom(list){
+    const avail = list.filter(l => !used.has(l.id));
+    if(!avail.length) return null;
+    const fresh = avail.filter(l => !avoidIds.has(l.id));
+    const from = fresh.length ? fresh : avail;
+    return from[Math.floor(Math.random()*from.length)];
+  }
+  let progressed = true;
+  while(picked.length < count && progressed){
+    progressed = false;
+    for(const i of order){
+      if(picked.length >= count) break;
+      const p = pickFrom(groups[i]);
+      if(p){ picked.push(p); used.add(p.id); progressed = true; }
+    }
+  }
+  if(picked.length < count){
+    picked.push(...pickWithPreference(pool.filter(l => !used.has(l.id)), avoidIds, count - picked.length));
+  }
+  return picked;
+}
+// General workout order: compound lifts first, then isolation work, then
+// stretching / mobility last. Anything tagged mobility counts as mobility work
+// whatever its movement type. Unrecognised movement types count as compound.
+function liftTier(l){
+  if(l.tags && l.tags.includes("mobility")) return 2;
+  return String(l.movement_type || "").trim().toLowerCase().indexOf("iso") === 0 ? 1 : 0;
+}
+// Stable: lifts in the same group keep the order they were generated in.
+function orderWorkout(lifts){
+  return lifts
+    .map((l, i) => ({ l, i }))
+    .sort((a, b) => liftTier(a.l) - liftTier(b.l) || a.i - b.i)
+    .map(x => x.l);
+}
+function generateWorkout(){
+  const pool = poolForGeneration();
+  const avoidIds = getRecentlyUsedIds(2);
+  const cfg = WORKOUT_TYPES[state.workoutType];
+  const raw = cfg.custom
+    ? criteriaPick(pool, customCriteria(), avoidIds, state.workoutCount)
+    : cfg.buckets
+      ? bucketedPick(pool, cfg.buckets, avoidIds, state.workoutCount)
+      : pickWithPreference(pool, avoidIds, state.workoutCount);
+  const picked = orderWorkout(raw);
+  state.workoutResult = picked.map(l=>l.id);
+  saveHistory(state.workoutType, state.workoutResult);
+  render();
+}
+// Swaps in a lift of the same kind (compound / isolated / mobility) where
+// there is one, so the workout order holds and nothing jumps around. If it has
+// to cross over, the list is put back in order.
+function replacementFor(idx){
+  const pool = poolForGeneration();
+  const used = new Set(state.workoutResult);
+  const avoidIds = getRecentlyUsedIds(2);
+  const current = liftById(state.workoutResult[idx]);
+  const sameKind = l => !!current && liftTier(l) === liftTier(current);
+  const unused = pool.filter(l => !used.has(l.id));
+  const fresh = unused.filter(l => !avoidIds.has(l.id));
+  const available = [fresh.filter(sameKind), unused.filter(sameKind), fresh, unused].find(a => a.length) || [];
+  return available.length ? available[Math.floor(Math.random()*available.length)] : null;
+}
+function rerollOne(idx){
+  const pick = replacementFor(idx);
+  if(!pick){ showToast("No more lifts available"); return; }
+  state.workoutResult[idx] = pick.id;
+  state.workoutResult = orderWorkout(state.workoutResult.map(liftById).filter(Boolean)).map(l => l.id);
+  render();
+}
+function liftById(id){ return state.lifts.find(l=>l.id===id); }
+
+// ---------- excluding lifts ----------
+function setLiftActive(id, on){
+  const i = state.lifts.findIndex(l => l.id === id);
+  if(i < 0) return false;
+  const next = state.lifts.slice();
+  next[i] = Object.assign({}, next[i], { active: on ? 1 : 0 });
+  if(!saveLifts(next)) return false;
+  state.lifts = next;
+  if(!on) dropFromGenerated(id);
+  return true;
+}
+function toggleLift(id){
+  const l = liftById(id);
+  if(l && setLiftActive(id, !l.active)) refreshSearch();
+}
+// An excluded lift leaves any list already on screen, swapped for another
+// where one fits.
+function dropFromGenerated(id){
+  for(let i = state.workoutResult.length - 1; i >= 0; i--){
+    if(state.workoutResult[i] !== id) continue;
+    const pick = replacementFor(i);
+    if(pick) state.workoutResult[i] = pick.id; else state.workoutResult.splice(i, 1);
+  }
+  (state.stationResult || []).forEach((st, sIdx) => {
+    for(let r = st.roundIds.length - 1; r >= 0; r--){
+      if(st.roundIds[r] !== id) continue;
+      const pick = stationReplacement(sIdx, r);
+      if(pick) st.roundIds[r] = pick.id; else st.roundIds.splice(r, 1);
+    }
+  });
+}
+function excludeFromResult(id){
+  const l = liftById(id);
+  if(!l || !setLiftActive(id, false)) return;
+  showToast(l.name + " excluded - turn it back on in your lift list");
+  render();
+}
+
+// ---------- STATION (CLASS/CIRCUIT) WORKOUTS ----------
+function stationPoolFor(key){
+  const cfg = STATION_TYPES[key];
+  let pool = state.lifts.filter(l => l.active);
+  if(cfg.tag) return pool.filter(l => l.tags.includes(cfg.tag));
+  if(!cfg.anyTag) pool = pool.filter(l => l.tags.includes("strength"));
+  // Primary muscle only: a station is meant to be a tightly focused
+  // category, so a lift that only touches a muscle group secondarily
+  // (e.g. Hanging Leg Raise's secondary forearms) shouldn't qualify for
+  // that station just because of incidental involvement.
+  if(cfg.muscles) pool = pool.filter(l => cfg.muscles.some(m => l[m]===1));
+  if(cfg.movementType) pool = pool.filter(l => l.movement_type === cfg.movementType);
+  return pool;
+}
+function stationPoolForGeneration(key){
+  let pool = stationPoolFor(key);
+  const preset = state.presets.find(p => p.id === state.stationPresetId);
+  if(preset && preset.equipment && preset.equipment.length){
+    pool = pool.filter(l => preset.equipment.includes(l.equipment));
+  }
+  return pool;
+}
+// Fills the requested number of stations: selected types go in first
+// (in their defined order), then any remaining slots are filled from
+// types the instructor did NOT pick, randomly and without repeats until
+// those run out, only repeating a type as a last resort.
+function buildStationLineup(count, selectedTypes){
+  const lineup = STATION_TYPE_KEYS.filter(k => selectedTypes.includes(k)).slice(0, count);
+  if(lineup.length < count){
+    const unpicked = shuffle(STATION_TYPE_KEYS.filter(k => !selectedTypes.includes(k)));
+    while(lineup.length < count && unpicked.length){
+      lineup.push(unpicked.pop());
+    }
+  }
+  while(lineup.length < count){
+    lineup.push(STATION_TYPE_KEYS[Math.floor(Math.random()*STATION_TYPE_KEYS.length)]);
+  }
+  return lineup;
+}
+// Cycles through a fully shuffled pool before allowing any repeat, so a
+// station gets maximum variety across its rounds and only reuses an
+// exercise once every option has already appeared once.
+function pickRoundsForStation(pool, rounds){
+  if(!pool.length) return [];
+  const picks = [];
+  let cycle = shuffle(pool);
+  let i = 0;
+  while(picks.length < rounds){
+    if(i >= cycle.length){ cycle = shuffle(pool); i = 0; }
+    picks.push(cycle[i]);
+    i++;
+  }
+  return picks;
+}
+function generateStationWorkout(){
+  const lineup = buildStationLineup(state.stationCount, state.stationTypesSelected);
+  const usedAcrossStations = new Set();
+  state.stationResult = lineup.map(key=>{
+    const fullPool = stationPoolForGeneration(key);
+    const freshPool = fullPool.filter(l => !usedAcrossStations.has(l.id));
+    // Only reach into exercises already used at another station if this
+    // station's type has nothing left untouched at all.
+    const effectivePool = freshPool.length ? freshPool : fullPool;
+    const picks = pickRoundsForStation(effectivePool, state.stationRounds);
+    picks.forEach(l => usedAcrossStations.add(l.id));
+    return { key, label: STATION_TYPES[key].label, roundIds: picks.map(l=>l.id), poolSize: effectivePool.length };
+  });
+  render();
+}
+function stationReplacement(stationIdx, roundIdx){
+  const station = state.stationResult[stationIdx];
+  const current = station.roundIds[roundIdx];
+  const pool = stationPoolForGeneration(station.key).filter(l => l.id !== current);
+  const here = new Set(station.roundIds), elsewhere = new Set();
+  state.stationResult.forEach((st, i) => { if(i !== stationIdx) st.roundIds.forEach(id => elsewhere.add(id)); });
+  // Unused anywhere, else unused at other stations, else anything different.
+  const available = [
+    pool.filter(l => !here.has(l.id) && !elsewhere.has(l.id)),
+    pool.filter(l => !elsewhere.has(l.id)),
+    pool
+  ].find(a => a.length) || [];
+  return available.length ? available[Math.floor(Math.random()*available.length)] : null;
+}
+function rerollStationRound(stationIdx, roundIdx){
+  const pick = stationReplacement(stationIdx, roundIdx);
+  if(!pick){ showToast("No other lifts available for this station"); return; }
+  state.stationResult[stationIdx].roundIds[roundIdx] = pick.id;
+  render();
+}
+function toggleStationType(key){
+  const i = state.stationTypesSelected.indexOf(key);
+  if(i>=0) state.stationTypesSelected.splice(i,1); else state.stationTypesSelected.push(key);
+  render();
+}
+
+// ---------- CSV ----------
+function toCSV(lifts){
+  const esc = v => {
+    v = String(v);
+    if(v.includes(",") || v.includes('"') || v.includes("\n")){
+      return '"' + v.replace(/"/g,'""') + '"';
+    }
+    return v;
+  };
+  const lines = [CSV_COLUMNS.join(",")];
+  lifts.forEach(l=>{
+    lines.push(CSV_COLUMNS.map(c=>{
+      if(c === "tags") return esc((l.tags||[]).join("|"));
+      return esc(l[c] ?? 0);
+    }).join(","));
+  });
+  return lines.join("\r\n");
+}
+// Returns {header, rows}. Handles a byte-order mark, Excel's "sep=" line and
+// comma, semicolon or tab separated files.
+function parseCSV(text){
+  text = String(text).replace(/^\uFEFF/, "");
+  let sep = "";
+  const hint = text.match(/^sep=(.)\r?\n/i);
+  if(hint){ sep = hint[1]; text = text.slice(hint[0].length); }
+  if(!sep){
+    const first = text.split("\n")[0];
+    sep = [",", ";", "\t"].sort((a,b) => first.split(b).length - first.split(a).length)[0];
+  }
+  const rows = [];
+  let row = [], field = "", inQuotes = false;
+  for(let i=0;i<text.length;i++){
+    const c = text[i];
+    if(inQuotes){
+      if(c === '"'){
+        if(text[i+1] === '"'){ field += '"'; i++; } else { inQuotes = false; }
+      } else field += c;
+    } else {
+      if(c === '"') inQuotes = true;
+      else if(c === sep){ row.push(field); field=""; }
+      else if(c === "\n"){ row.push(field); rows.push(row); row=[]; field=""; }
+      else if(c === "\r"){ /* skip */ }
+      else field += c;
+    }
+  }
+  if(field.length || row.length){ row.push(field); rows.push(row); }
+  const header = (rows.shift() || []).map(h => h.trim().toLowerCase());
+  return { header, rows };
+}
+// What makes two lifts the same, ignoring tag order. "active" is separate.
+function contentKey(l){
+  return JSON.stringify([l.name, l.description, l.tags.slice().sort(), l.movement_type, l.equipment, l.single_side, l.support]
+    .concat(MUSCLES.map(m => l[m])));
+}
+// Works out what importing a file would do, without changing anything.
+function planImport(text){
+  const { header, rows } = parseCSV(text);
+  const errors = [], warnings = [];
+  if(!header.includes("name")) return { errors:["There is no \"name\" column. Is this a lift list exported from Iron Log?"] };
+  const current = new Map(state.lifts.map(l => [l.id, l]));
+  const byName = new Map(state.lifts.map(l => [l.name.trim().toLowerCase(), l.id]));
+  const data = rows.map((r, i) => {
+    const obj = {};
+    header.forEach((h, c) => { obj[h] = String(r[c] === undefined ? "" : r[c]).trim(); });
+    return { obj, line: i + 2 };
+  }).filter(x => Object.values(x.obj).some(Boolean));
+  if(!data.length) return { errors:["No rows found in the file."] };
+
+  const taken = new Set(current.keys());
+  data.forEach(x => { if(x.obj.id) taken.add(cleanId(x.obj.id)); });
+  const used = new Set(), lifts = [];
+  data.forEach(({ obj, line }) => {
+    const fail = msg => errors.push("Row " + line + ": " + msg);
+    if(!obj.name){ fail("no name"); return; }
+    let id = cleanId(obj.id);
+    if(!id){
+      id = byName.get(obj.name.toLowerCase());
+      if(!id || used.has(id)) id = slugify(obj.name, taken);
+    }
+    if(used.has(id)){ fail("the id \"" + id + "\" is used twice"); return; }
+    used.add(id); taken.add(id);
+    // A column that is missing or blank keeps what the lift already has.
+    const old = current.get(id);
+    const l = old ? JSON.parse(JSON.stringify(old)) : { id, tags:["strength"], movement_type:"compound", equipment:"other", description:"", active:1, single_side:0, support:0 };
+    l.id = id;
+    l.name = obj.name;
+    if(header.includes("description")) l.description = obj.description;
+    if(obj.tags) l.tags = cleanTags(obj.tags.split("|"));
+    if(obj.equipment){
+      l.equipment = obj.equipment.toLowerCase();
+      if(!EQUIPMENT.includes(l.equipment)) warnings.push("Row " + line + ": unknown equipment \"" + obj.equipment + "\"");
+    }
+    if(obj.movement_type){
+      const t = obj.movement_type.toLowerCase();
+      if(t === "compound") l.movement_type = "compound";
+      else if(t.startsWith("iso")) l.movement_type = "isolated";
+      else fail("movement_type must be compound or isolated");
+    }
+    MUSCLES.concat(["support","active","single_side"]).forEach(c => {
+      if(!header.includes(c)) return;
+      const v = obj[c];
+      if(v === ""){ if(MUSCLES.includes(c)) l[c] = 0; return; }
+      if(!(MUSCLES.includes(c) ? ["0","1","2"] : ["0","1"]).includes(v)) fail(c + " can't be \"" + v + "\"");
+      else l[c] = Number(v);
+    });
+    lifts.push(normalizeLift(l));
+  });
+
+  const added = [], changed = [], removed = [], excluded = [];
+  lifts.forEach(l => {
+    const old = current.get(l.id);
+    if(!old) added.push(l.name);
+    else if(contentKey(old) !== contentKey(l) || old.active !== l.active) changed.push(l.name);
+  });
+  state.lifts.forEach(l => {
+    if(used.has(l.id)) return;
+    if(!isBuiltIn(l.id)){ removed.push(l.name); return; }
+    if(l.active) excluded.push(l.name);
+    lifts.push(Object.assign({}, l, { active:0 }));
+  });
+  return { errors, warnings, lifts, added, changed, removed, excluded };
+}
+function exportCSV(){
+  return shareFile("iron-log-lifts.csv", toCSV(state.lifts), "text/csv");
+}
+function previewImport(text){
+  state.importPrompt = planImport(text);
+  render();
+}
+function applyImport(){
+  const p = state.importPrompt;
+  if(!p || p.errors.length) return;
+  if(!saveLifts(p.lifts)) return;
+  state.lifts = p.lifts;
+  state.workoutResult = []; state.stationResult = null;
+  showToast(`Imported ${p.lifts.length} lifts`);
+  go("home");
+}
+function cancelImport(){ state.importPrompt = null; render(); }
+function renderImportPrompt(){
+  const p = state.importPrompt;
+  if(!p) return "";
+  const list = (label, names) => names && names.length
+    ? `<p><b>${label} (${names.length}):</b> ${esc(names.slice(0, 15).join(", "))}${names.length > 15 ? "&hellip;" : ""}</p>` : "";
+  const body = p.errors.length
+    ? `<h3>Can't import this file</h3>${p.errors.slice(0, 10).map(e => `<p>${esc(e)}</p>`).join("")}
+       <p>Nothing was changed.</p>`
+    : `<h3>Import this file?</h3>
+       ${list("New", p.added)}${list("Changed", p.changed)}${list("Removed", p.removed)}${list("Not in the file, will be excluded", p.excluded)}
+       ${p.added.length + p.changed.length + p.removed.length + p.excluded.length ? "" : "<p>No differences from your library.</p>"}
+       ${p.warnings.slice(0, 5).map(w => `<p>${esc(w)}</p>`).join("")}
+       <button class="primary" onclick="applyImport()">Import</button>`;
+  return `<div class="modal-backdrop" onclick="if(event.target===this) cancelImport()">
+    <div class="modal-sheet">${body}<button class="modal-close" onclick="cancelImport()">Cancel</button></div>
+  </div>`;
+}
+// Excel often saves CSV in the Windows code page rather than UTF-8.
+function decodeText(buffer){
+  try{ return new TextDecoder("utf-8", { fatal:true }).decode(buffer); }
+  catch(e){ return new TextDecoder("windows-1252").decode(buffer); }
+}
+function importCSVFile(file){
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{ previewImport(decodeText(e.target.result)); }
+    catch(err){ showToast("Could not read that file"); }
+  };
+  reader.onerror = () => showToast("Could not read that file");
+  reader.readAsArrayBuffer(file);
+}
+
+// ---------- RENDER HELPERS ----------
+function h(strings, ...vals){ return strings.reduce((acc,s,i)=> acc + s + (vals[i]??""), ""); }
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function topbar(title, backTo){
+  return `<header class="topbar">
+    ${backTo ? `<div class="backrow"><button class="backbtn" onclick="goBack('${backTo}')">&larr; Back</button></div>` : ""}
+    <div class="eyebrow">Iron Log</div>
+    <div class="h-title">${esc(title)}</div>
+  </header>`;
+}
+
+// ---------- PAGES ----------
+function selectWorkoutType(val){
+  state.workoutType = val;
+  state.workoutResult = [];
+  render();
+}
+function toggleWorkoutTag(tag){
+  const i = state.workoutTags.indexOf(tag);
+  if(i>=0) state.workoutTags.splice(i,1); else state.workoutTags.push(tag);
+  state.workoutResult = [];
+  render();
+}
+function toggleWorkoutMuscle(m){
+  const i = state.workoutMuscles.indexOf(m);
+  if(i>=0) state.workoutMuscles.splice(i,1); else state.workoutMuscles.push(m);
+  state.workoutResult = [];
+  render();
+}
+function applyPreset(id){
+  state.activePresetId = id || null;
+  state.workoutResult = [];
+  render();
+}
+
+function renderGenerate(){
+  const typeOptions = Object.entries(WORKOUT_TYPES).map(([k,v])=>
+    `<option value="${k}" ${state.workoutType===k?"selected":""}>${v.label}</option>`).join("");
+  const presetOptions = `<option value="">&mdash; No Preset (any equipment) &mdash;</option>` +
+    state.presets.map(p=>`<option value="${p.id}" ${state.activePresetId===p.id?"selected":""}>${esc(p.name)}</option>`).join("");
+  const pool = poolForGeneration();
+
+  let tagPickerHTML = "";
+  if(state.workoutType === "custom"){
+    tagPickerHTML = `<label>Tags</label>
+      <div class="checkgrid">${allTags().map((t,i)=>`
+        <div class="field-row">
+          <input type="checkbox" id="wtag_${i}" data-tag="${esc(t)}" ${state.workoutTags.includes(t)?"checked":""} onchange="toggleWorkoutTag(this.dataset.tag)">
+          <label for="wtag_${i}">${esc(tagLabel(t))}</label>
+        </div>`).join("")}</div>
+      <label>Muscle focus</label>
+      <div class="checkgrid">${MUSCLES.map(m=>`
+        <div class="field-row">
+          <input type="checkbox" id="wmus_${m}" ${state.workoutMuscles.includes(m)?"checked":""} onchange="toggleWorkoutMuscle('${m}')">
+          <label for="wmus_${m}">${m[0].toUpperCase()+m.slice(1)}</label>
+        </div>`).join("")}</div>
+      <p class="small-note">Pick any mix. The workout draws from lifts matching at least one choice (a muscle means lifts that mainly work it) and includes each choice.</p>`;
+  }
+
+  let resultsHTML = "";
+  if(state.workoutResult.length){
+    resultsHTML = `<div class="divider"></div><label>Your Workout</label>` +
+      state.workoutResult.map((id,idx)=>{
+        const l = liftById(id);
+        if(!l) return "";
+        return `<div class="result-row">
+          <div class="plate">${idx+1}</div>
+          <div class="info">
+            <div class="name-row">
+              <span class="name" onclick="openLiftForm({id:'${l.id}'})">${esc(l.name)}</span>
+              <button class="info-btn" onclick='openModal("${l.id}")' title="View description">&#9432;</button>
+            </div>
+            <div class="meta">${esc(l.equipment)} &middot; ${esc(l.movement_type)}</div>
+            <button class="link-btn" onclick="excludeFromResult('${l.id}')">Don't use this</button>
+          </div>
+          <button class="reroll" onclick="rerollOne(${idx})" title="Swap this lift">&#8635;</button>
+        </div>`;
+      }).join("") + `<button class="primary" onclick="saveGeneratedAsWorkout()">Save as Workout</button>`;
+  }
+  return `
+  ${topbar("Generate Workout", "home")}
+  <main>
+    <label>Workout Type</label>
+    <select id="workoutType" onchange="selectWorkoutType(this.value)">${typeOptions}</select>
+
+    ${tagPickerHTML}
+
+    ${CLIENT_MODE ? "" : `<label>Preset (equipment available)</label>
+    <select onchange="applyPreset(this.value)">${presetOptions}</select>`}
+
+    <label>Number of Lifts (${pool.length} available)</label>
+    <input type="number" id="workoutCount" min="1" max="${Math.max(pool.length,1)}" value="${state.workoutCount}"
+      oninput="state.workoutCount=parseInt(this.value)||1;">
+
+    <button class="primary" onclick="generateWorkout()">Create Workout</button>
+    ${CLIENT_MODE ? "" : `<button class="secondary" onclick="go('presets')">Manage Presets</button>`}
+    ${resultsHTML}
+    ${(!pool.length) ? `<p class="empty-note">No active lifts match this workout setup yet. Pick a tag or muscle, re-enable some lifts, or check your preset's equipment list.</p>` : ""}
+  </main>`;
+}
+
+function searchResultsHTML(){
+  const q = state.searchQuery.trim().toLowerCase();
+  const f = state.searchFilters;
+  const matches = state.lifts.filter(l=>{
+    if(q && !l.name.toLowerCase().includes(q)) return false;
+    if(f.tag && !l.tags.includes(f.tag)) return false;
+    if(f.equipment && l.equipment !== f.equipment) return false;
+    if(f.muscle && !(l[f.muscle]===1 || l[f.muscle]===2)) return false;
+    if(f.excluded && l.active) return false;
+    return true;
+  }).sort((a,b)=>a.name.localeCompare(b.name));
+  const nOff = state.lifts.filter(l => !l.active).length;
+  const offRow = (nOff || f.excluded)
+    ? `<button class="secondary" style="margin:0 0 10px;" onclick="toggleExcludedOnly()">${f.excluded ? "Show all lifts" : nOff + " excluded &mdash; show them"}</button>` : "";
+  if(matches.length){
+    return offRow + matches.map(l=>`
+      <div class="lift-row" onclick="openLiftForm({id:'${l.id}'})">
+        <div>
+          <div class="name">${esc(l.name)}</div>
+          <div class="meta">${esc(l.tags.join(", "))} &middot; ${esc(l.equipment)}</div>
+        </div>
+        <button class="inc-btn${l.active ? "" : " off"}" aria-pressed="${l.active ? "true" : "false"}"
+          onclick="event.stopPropagation(); toggleLift('${l.id}')">${l.active ? "Included" : "Excluded"}</button>
+      </div>`).join("");
+  }
+  if(q && !f.tag && !f.equipment && !f.muscle && !f.excluded){
+    return offRow + `<p class="empty-note">No lift found matching "${esc(state.searchQuery)}".</p>
+      <button class="primary" onclick="openLiftForm({prefill:state.searchQuery.trim()})">Add "${esc(state.searchQuery)}" as new lift</button>`;
+  }
+  return offRow + `<p class="empty-note">No lifts match these filters.</p>`;
+}
+function refreshSearch(){
+  const el = document.getElementById("search-results");
+  if(el) el.innerHTML = searchResultsHTML();
+}
+function toggleExcludedOnly(){ state.searchFilters.excluded = !state.searchFilters.excluded; refreshSearch(); }
+function renderSearch(){
+  const f = state.searchFilters;
+  const hasFilters = f.tag || f.equipment || f.muscle;
+  const tagOpts = `<option value="">Tag: All</option>` + allTags().map(t=>
+    `<option value="${esc(t)}" ${f.tag===t?"selected":""}>${esc(tagLabel(t))}</option>`).join("");
+  const eqOpts = `<option value="">Equipment: All</option>` + EQUIPMENT.map(e=>
+    `<option value="${e}" ${f.equipment===e?"selected":""}>${e[0].toUpperCase()+e.slice(1)}</option>`).join("");
+  const muscleOpts = `<option value="">Muscle: All</option>` + MUSCLES.map(m=>
+    `<option value="${m}" ${f.muscle===m?"selected":""}>${m[0].toUpperCase()+m.slice(1)}</option>`).join("");
+
+  return `
+  ${topbar("Search Lifts", "home")}
+  <main>
+    <input class="search-input" type="text" placeholder="Search by name..." value="${esc(state.searchQuery)}"
+      oninput="state.searchQuery=this.value; refreshSearch();">
+
+    <div class="filter-row">
+      <select onchange="state.searchFilters.tag=this.value; render();">${tagOpts}</select>
+      <select onchange="state.searchFilters.equipment=this.value; render();">${eqOpts}</select>
+      <select onchange="state.searchFilters.muscle=this.value; render();">${muscleOpts}</select>
+    </div>
+    ${hasFilters ? `<button class="secondary" style="margin-top:8px;" onclick="state.searchFilters={tag:'',equipment:'',muscle:'',excluded:false}; render();">Clear Filters</button>` : ""}
+
+    <div id="search-results" style="margin-top:16px;">${searchResultsHTML()}</div>
+  </main>`;
+}
+
+function renderEdit(){
+  const editing = state.editingId ? liftById(state.editingId) : null;
+  const isNew = !editing;
+  const primary = editing ? MUSCLES.filter(m => editing[m] === 1) : [];
+  const secondary = editing ? MUSCLES.filter(m => editing[m] === 2) : [];
+  const name = editing ? editing.name : (state.prefillName || "");
+  const description = editing ? editing.description : "";
+  const tags = editing ? editing.tags : ["strength"];
+  const movement_type = editing && /^iso/i.test(editing.movement_type.trim()) ? "isolated" : "compound";
+  const equipment = editing ? editing.equipment : "barbell";
+  const single_side = editing ? editing.single_side : 0;
+  const support = editing ? editing.support : 0;
+  const active = editing ? editing.active : 1;
+
+  const tagGrid = allTags().map((t,i)=>`
+    <div class="field-row">
+      <input type="checkbox" id="ftag_${i}" data-tag="${esc(t)}" ${tags.includes(t)?"checked":""}>
+      <label for="ftag_${i}">${esc(tagLabel(t))}</label>
+    </div>`).join("");
+  // A lift with equipment outside the list keeps it unless it is changed here.
+  const eqList = EQUIPMENT.includes(equipment) ? EQUIPMENT : EQUIPMENT.concat([equipment]);
+  const eqOptions = eqList.map(e=>`<option value="${esc(e)}" ${equipment===e?"selected":""}>${esc(e)}</option>`).join("");
+  const primGrid = MUSCLES.map(m=>`
+    <div class="field-row">
+      <input type="checkbox" id="prim_${m}" ${primary.includes(m)?"checked":""}>
+      <label for="prim_${m}">${m}</label>
+    </div>`).join("");
+  const secGrid = MUSCLES.map(m=>`
+    <div class="field-row">
+      <input type="checkbox" id="sec_${m}" value="${m}" ${secondary.includes(m)?"checked":""}>
+      <label for="sec_${m}">${m}</label>
+    </div>`).join("");
+
+  return `
+  ${topbar(isNew ? "Add New Lift" : "Edit Lift", "search")}
+  <main>
+    <label>Name</label>
+    <input type="text" id="f_name" value="${esc(name)}" placeholder="e.g. Barbell Bench Press">
+
+    <label>Description / Cue</label>
+    <textarea id="f_desc" placeholder="How to perform the movement">${esc(description)}</textarea>
+
+    <label>Tags</label>
+    <div class="checkgrid">${tagGrid}</div>
+
+    <label>Movement Type</label>
+    <select id="f_mtype">
+      <option value="compound" ${movement_type==="compound"?"selected":""}>Compound</option>
+      <option value="isolated" ${movement_type==="isolated"?"selected":""}>Isolated</option>
+    </select>
+
+    <label>Equipment</label>
+    <select id="f_equipment">${eqOptions}</select>
+
+    <label>Primary Muscles</label>
+    <div class="checkgrid">${primGrid}</div>
+
+    <label>Secondary Muscles</label>
+    <div class="checkgrid">${secGrid}</div>
+
+    <div class="field-row">
+      <input type="checkbox" id="f_single" ${single_side? "checked":""}>
+      <label for="f_single">Single-side movement (unilateral)</label>
+    </div>
+    <div class="field-row">
+      <input type="checkbox" id="f_support" ${support? "checked":""}>
+      <label for="f_support">Engages stabilizer / support muscles</label>
+    </div>
+    <div class="field-row">
+      <input type="checkbox" id="f_active" ${active? "checked":""}>
+      <label for="f_active">Include in my workouts</label>
+    </div>
+
+    <button class="primary" onclick="saveLiftForm()">${isNew ? "Add Lift" : "Save Changes"}</button>
+    ${!isNew && !isBuiltIn(editing.id) ? `<button class="secondary danger" onclick="deleteLiftForm()">Delete Lift</button>` : ""}
+  </main>`;
+}
+
+function renderStations(){
+  const typeCheckboxes = STATION_TYPE_KEYS.map(k=>`
+    <div class="field-row">
+      <input type="checkbox" id="stype_${k}" ${state.stationTypesSelected.includes(k)?"checked":""} onchange="toggleStationType('${k}')">
+      <label for="stype_${k}">${esc(STATION_TYPES[k].label)}</label>
+    </div>`).join("");
+  const presetOptions = `<option value="">&mdash; No Preset (any equipment) &mdash;</option>` +
+    state.presets.map(p=>`<option value="${p.id}" ${state.stationPresetId===p.id?"selected":""}>${esc(p.name)}</option>`).join("");
+
+  let resultsHTML = "";
+  if(state.stationResult && state.stationResult.length){
+    resultsHTML = `<div class="divider"></div>` + state.stationResult.map((st, sIdx)=>{
+      const rows = st.roundIds.map((id, rIdx)=>{
+        const l = liftById(id);
+        if(!l) return "";
+        return `<div class="result-row">
+          <div class="plate">${rIdx+1}</div>
+          <div class="info">
+            <div class="name-row">
+              <span class="name" onclick="openLiftForm({id:'${l.id}'})">${esc(l.name)}</span>
+              <button class="info-btn" onclick='openModal("${l.id}")' title="View description">&#9432;</button>
+            </div>
+            <div class="meta">${esc(l.equipment)} &middot; ${esc(l.movement_type)}</div>
+          </div>
+          <button class="reroll" onclick="rerollStationRound(${sIdx},${rIdx})" title="Swap this exercise">&#8635;</button>
+        </div>`;
+      }).join("");
+      const warn = st.poolSize === 0
+        ? `<p class="small-note" style="margin:6px 0 10px;">No active lifts match this station. Check that some ${esc(st.label)} lifts are active, and that your Preset's equipment list covers them.</p>`
+        : (st.poolSize < state.stationRounds
+          ? `<p class="small-note" style="margin:6px 0 10px;">Only ${st.poolSize} matching lift(s) available &mdash; some rounds repeat.</p>` : "");
+      return `<div class="station-card">
+        <div class="station-header">Station ${sIdx+1}: ${esc(st.label)}</div>
+        ${warn}
+        ${rows}
+      </div>`;
+    }).join("");
+  }
+
+  return `
+  ${topbar("Station Workout", "home")}
+  <main>
+    <label>Number of Stations</label>
+    <input type="number" id="stationCount" min="1" value="${state.stationCount}"
+      oninput="state.stationCount=parseInt(this.value)||1;">
+
+    <label>Number of Rounds</label>
+    <input type="number" id="stationRounds" min="1" value="${state.stationRounds}"
+      oninput="state.stationRounds=parseInt(this.value)||1;">
+
+    <label>Station Types (optional &mdash; pick as many as you want; leftover stations fill randomly from the rest)</label>
+    <div class="checkgrid">${typeCheckboxes}</div>
+
+    <label>Preset (equipment available)</label>
+    <select onchange="state.stationPresetId=this.value; render();">${presetOptions}</select>
+
+    <button class="primary" onclick="generateStationWorkout()">Generate Stations</button>
+    ${resultsHTML}
+  </main>`;
+}
+
+function renderData(){
+  return `
+  ${topbar("Import / Export", "home")}
+  <main>
+    <label>Your Library</label>
+    <p class="small-note">${state.lifts.length} lifts stored on this device. Export to CSV to bulk-edit in a spreadsheet, then import it back.</p>
+    <button class="primary" onclick="exportCSV()">Export CSV</button>
+
+    <label>Import CSV</label>
+    <p class="small-note">Importing replaces your library with the contents of the file. You'll see what changes before anything is saved.</p>
+    <input type="file" id="f_import" accept=".csv" onchange="if(this.files[0]) importCSVFile(this.files[0]); this.value='';">
+
+    <div class="divider"></div>
+    <label>Reset</label>
+    <p class="small-note">Restore the original ${SEED_LIFTS.length}-lift starter library. This replaces everything currently stored.</p>
+    <button class="secondary danger" onclick="resetLibrary()">Reset to Starter Library</button>
+  </main>`;
+}
+
+function presetSummary(p){
+  if(p.equipment.length === EQUIPMENT.length) return "All equipment";
+  if(p.equipment.length === 0) return "No equipment selected";
+  return esc(p.equipment.map(e=>e[0].toUpperCase()+e.slice(1)).join(", "));
+}
+
+function renderPresets(){
+  let listHTML = "";
+  if(state.presets.length){
+    listHTML = state.presets.map(p=>`
+      <div class="lift-row" onclick="go('presetEdit',{presetEditId:'${p.id}'})">
+        <div>
+          <div class="name">${esc(p.name)}</div>
+          <div class="meta">${presetSummary(p)}</div>
+        </div>
+      </div>`).join("");
+  } else {
+    listHTML = `<p class="empty-note">No presets saved yet. A preset just saves which equipment is available at a location (e.g. "Home Gym" or "Hotel") so you can pick it on the Generate screen and skip re-checking boxes every time.</p>`;
+  }
+  return `
+  ${topbar("Workout Presets", "home")}
+  <main>
+    <button class="primary" onclick="go('presetEdit',{presetEditId:null})">+ New Preset</button>
+    <div style="margin-top:16px;">${listHTML}</div>
+  </main>`;
+}
+
+function renderPresetEdit(){
+  const editing = state.presetEditId ? state.presets.find(p=>p.id===state.presetEditId) : null;
+  const isNew = !editing;
+
+  const name = editing ? editing.name : "";
+  const equipment = editing ? editing.equipment : EQUIPMENT.slice(); // default: everything available
+
+  const eqGrid = EQUIPMENT.map(e=>`
+    <div class="field-row">
+      <input type="checkbox" id="peq_${e}" ${equipment.includes(e)?"checked":""}>
+      <label for="peq_${e}">${e[0].toUpperCase()+e.slice(1)}</label>
+    </div>`).join("");
+
+  return `
+  ${topbar(isNew ? "New Preset" : "Edit Preset", "presets")}
+  <main>
+    <label>Preset Name</label>
+    <input type="text" id="p_name" value="${esc(name)}" placeholder="e.g. Home Gym, Hotel Room">
+
+    <label>Equipment Available (uncheck what you don't have)</label>
+    <div class="checkgrid">${eqGrid}</div>
+
+    <button class="primary" onclick="savePresetForm()">${isNew ? "Save Preset" : "Save Changes"}</button>
+    ${!isNew ? `<button class="secondary danger" onclick="deletePresetForm()">Delete Preset</button>` : ""}
+  </main>`;
+}
+
+function savePresetForm(){
+  const name = document.getElementById("p_name").value.trim();
+  if(!name){ showToast("Name is required"); return; }
+  const equipment = EQUIPMENT.filter(e => document.getElementById("peq_"+e).checked);
+  if(!equipment.length){ showToast("Select at least one equipment type"); return; }
+
+  const preset = {
+    id: state.presetEditId || slugify(name, new Set(state.presets.map(p=>p.id))),
+    name, equipment
+  };
+  const next = state.presets.slice();
+  const idx = next.findIndex(p=>p.id===preset.id);
+  if(idx>=0) next[idx] = preset; else next.push(preset);
+  if(!savePresets(next)) return;
+  state.presets = next;
+  showToast(idx>=0 ? "Preset updated" : "Preset saved");
+  go("presets", null, {replace:true});
+}
+function deletePresetForm(){
+  if(!confirm("Delete this preset?")) return;
+  const next = state.presets.filter(p=>p.id!==state.presetEditId);
+  if(!savePresets(next)) return;
+  state.presets = next;
+  if(state.activePresetId === state.presetEditId) state.activePresetId = null;
+  showToast("Preset deleted");
+  go("presets", null, {replace:true});
+}
+
+function resetLibrary(){
+  if(confirm("Replace your entire lift library with the starter set? This cannot be undone.")){
+    const next = seedCopy();
+    if(!saveLifts(next)) return;
+    state.lifts = next;
+    showToast("Library reset");
+    go("home");
+  }
+}
+
+// ---------- FORM ACTIONS ----------
+function saveLiftForm(){
+  const name = document.getElementById("f_name").value.trim();
+  if(!name){ showToast("Name is required"); return; }
+  const primary = MUSCLES.filter(m => { const el = document.getElementById("prim_"+m); return el && el.checked; });
+  const tags = allTags().filter((t, i) => { const el = document.getElementById("ftag_" + i); return el && el.checked; });
+  if(!tags.length){ showToast("Select at least one tag"); return; }
+  // Drills such as ladder work have no one muscle; strength lifts need one.
+  if(!primary.length && tags.includes("strength")){ showToast("Choose a primary muscle"); return; }
+
+  const lift = {
+    id: state.editingId || slugify(name, new Set(state.lifts.map(l=>l.id))),
+    name,
+    description: document.getElementById("f_desc").value.trim(),
+    tags,
+    movement_type: document.getElementById("f_mtype").value,
+    equipment: document.getElementById("f_equipment").value,
+    single_side: document.getElementById("f_single").checked ? 1 : 0,
+    support: document.getElementById("f_support").checked ? 1 : 0,
+    active: document.getElementById("f_active").checked ? 1 : 0,
+  };
+  MUSCLES.forEach(m=>{
+    const secBox = document.getElementById("sec_"+m);
+    if(primary.includes(m)) lift[m] = 1;
+    else if(secBox && secBox.checked) lift[m] = 2;
+    else lift[m] = 0;
+  });
+
+  const next = state.lifts.slice();
+  const idx = next.findIndex(l=>l.id===lift.id);
+  if(idx>=0) next[idx] = lift; else next.push(lift);
+  if(!saveLifts(next)) return;
+  state.lifts = next;
+  showToast(idx>=0 ? "Lift updated" : "Lift added");
+  afterLiftForm(lift.id);
+}
+// Built-in lifts would just come back, so only your own can be deleted.
+function isBuiltIn(id){ return SEED_LIFTS.some(l => l.id === id); }
+function deleteLiftForm(){
+  if(isBuiltIn(state.editingId)) return;
+  if(!confirm("Delete this lift permanently?")) return;
+  const next = state.lifts.filter(l=>l.id!==state.editingId);
+  if(!saveLifts(next)) return;
+  state.lifts = next;
+  showToast("Lift deleted");
+  afterLiftForm(null);
+}
+
+function openLiftForm(opts){
+  go("edit", { editingId: opts.id || null, prefillName: opts.prefill || "", editReturn: state.page });
+}
+// Where to go once a lift has been saved or deleted.
+function afterLiftForm(liftId){
+  const back = state.editReturn;
+  if(back === "picker" && state.picker){
+    const l = liftId && liftById(liftId);
+    if(l && l.active){
+      navStack.pop();           // leave the form, then finish the pick
+      state.page = "picker";
+      pickLift(liftId);
+    } else go("picker");
+    return;
+  }
+  if(back && back !== "home" && back !== "edit" && back !== "search") go(back);
+  else go("search", { searchQuery:"" }, {replace:true});
+}
+
+// ---------- MODAL ----------
+function openModal(id){ state.modalLift = id; render(); }
+function closeModal(){ state.modalLift = null; render(); }
+
+function renderModal(){
+  if(!state.modalLift) return "";
+  const l = liftById(state.modalLift);
+  if(!l) return "";
+  return `<div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal-sheet">
+      <h3>${esc(l.name)}</h3>
+      <p>${esc(l.description || "No description added yet.")}</p>
+      <button class="modal-close" onclick="closeModal()">Close</button>
+    </div>
+  </div>`;
+}
+
+// ---------- WORKOUT TRACKING: helpers ----------
+function uid(){ return "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+// Local date, not toISOString - that would roll over at the wrong hour.
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function fmtDate(str){
+  const p = String(str || "").split("-").map(Number);
+  if(p.length !== 3 || p.some(isNaN)) return String(str || "");
+  return new Date(p[0], p[1]-1, p[2]).toLocaleDateString(undefined, {weekday:"short", month:"short", day:"numeric", year:"numeric"});
+}
+function liftName(id, fallback){
+  const l = liftById(id);
+  return l ? l.name : (fallback || "Removed lift");
+}
+function hasData(s){ return (s.weight !== "" && s.weight != null) || (s.reps !== "" && s.reps != null); }
+function parseNum(v){
+  if(v === "" || v == null) return null;
+  const n = parseFloat(String(v).replace(",", "."));
+  return isNaN(n) ? null : n;
+}
+function unitLabel(){ return state.settings.unit === "kg" ? "kg" : "lb"; }
+function fmtSet(s){
+  return (s.weight == null ? "BW" : s.weight) + " \u00d7 " + (s.reps == null ? "\u2014" : s.reps);
+}
+function fmtSets(sets){ return sets.map(fmtSet).join("  \u00b7  "); }
+// Heaviest weight wins, ties go to more reps. Bodyweight sets compare on reps.
+function bestSet(sets){
+  const load = s => s.weight == null ? -1 : s.weight * (s.unit === "kg" ? 2.20462 : 1);
+  let best = null;
+  sets.forEach(s => {
+    if(!best || load(s) > load(best) || (load(s) === load(best) && (s.reps || 0) > (best.reps || 0))) best = s;
+  });
+  return best;
+}
+function sessionsSorted(){
+  return state.sessions.slice().sort((a,b) =>
+    a.date < b.date ? 1 : a.date > b.date ? -1 : (b.createdAt||0) - (a.createdAt||0));
+}
+
+// Most recent logged performance of a lift on or before a date.
+function lastPerformance(liftId, uptoDate, excludeSessionId){
+  let best = null;
+  state.sessions.forEach(s => {
+    if(s.id === excludeSessionId) return;
+    if(uptoDate && s.date > uptoDate) return;
+    s.entries.forEach(e => {
+      if(e.liftId !== liftId || !e.sets.length) return;
+      if(!best || s.date > best.date || (s.date === best.date && (s.createdAt||0) > best.createdAt)){
+        best = { date:s.date, createdAt:s.createdAt||0, sets:e.sets, unit:s.unit || "lb" };
+      }
+    });
+  });
+  return best;
+}
+// Start with as many empty rows as last time (or three if it's new).
+function initialSets(liftId, uptoDate, excludeId){
+  const last = lastPerformance(liftId, uptoDate, excludeId);
+  const n = last ? Math.max(1, last.sets.length) : 3;
+  return Array.from({length:n}, () => ({weight:"", reps:""}));
+}
+
+// ---------- logging a session ----------
+function persistDraft(){ persist(K_DRAFT, state.draft); }
+
+function startSession(workoutId){
+  if(state.draft && !confirm("You have a workout in progress. Discard it and start a new one?")) return;
+  const w = workoutId ? state.workouts.find(x => x.id === workoutId) : null;
+  const date = todayStr();
+  const off = it => { const l = liftById(it.liftId); return !!l && !l.active; };
+  if(w && w.items.length && w.items.every(off)){
+    editWorkout(w.id);
+    showToast("Every lift in that workout is excluded");
+    return;
+  }
+  state.draft = {
+    id: uid(), editingSessionId: null, date,
+    skipped: w ? w.items.filter(off).map(it => ({ liftId: it.liftId, name: liftName(it.liftId, it.name) })) : [],
+    workoutId: w ? w.id : null,
+    workoutName: w ? w.name : "Freestyle Workout",
+    unit: unitLabel(),
+    // slot is the position in the saved workout, so it survives the left-out ones.
+    entries: w ? w.items.map((it, i) => off(it) ? null : {
+      slot: i, plannedLiftId: it.liftId, plannedName: it.name || "",
+      liftId: it.liftId, name: liftName(it.liftId, it.name),
+      sets: initialSets(it.liftId, date, null)
+    }).filter(Boolean) : []
+  };
+  persistDraft();
+  go("session", null, {replace: state.page === "workoutEdit"});
+}
+function resumeSession(){ if(state.draft) go("session"); }
+function discardDraft(){
+  if(!confirm("Discard this workout? Nothing will be saved.")) return;
+  state.draft = null;
+  persistDraft();
+  go("today", null, {replace:true});
+}
+function editSession(id){
+  const s = state.sessions.find(x => x.id === id);
+  if(!s) return;
+  if(state.draft && !confirm("You have a workout in progress. Discard it and edit this one instead?")) return;
+  state.draft = {
+    id: uid(), editingSessionId: s.id, date: s.date,
+    workoutId: s.workoutId, workoutName: s.workoutName, unit: s.unit || unitLabel(),
+    entries: s.entries.map(e => ({
+      slot: e.slot, plannedLiftId: e.plannedLiftId, plannedName: e.plannedName,
+      liftId: e.liftId, name: e.name,
+      sets: e.sets.map(x => ({ weight: x.weight == null ? "" : String(x.weight), reps: x.reps == null ? "" : String(x.reps) }))
+    }))
+  };
+  persistDraft();
+  go("session");
+}
+function deleteSession(id){
+  if(!confirm("Delete this logged workout?")) return;
+  const next = state.sessions.filter(s => s.id !== id);
+  if(!persist(K_SESSIONS, next)) return;
+  state.sessions = next;
+  state.historyExpanded = null;
+  render();
+}
+// Typing must not re-render (that would drop focus), so inputs only update
+// the draft and save it.
+function updateSet(ei, si, field, el){
+  const clean = field === "weight" ? el.value.replace(/[^0-9.,]/g, "") : el.value.replace(/[^0-9]/g, "");
+  if(clean !== el.value) el.value = clean;
+  state.draft.entries[ei].sets[si][field] = clean;
+  persistDraft();
+}
+function addSet(ei){
+  state.draft.entries[ei].sets.push({weight:"", reps:""});
+  persistDraft(); render();
+}
+function removeSet(ei, si){
+  const e = state.draft.entries[ei];
+  if(e.sets[si] && hasData(e.sets[si]) && !confirm("Delete this set?")) return;
+  if(e.sets.length <= 1) e.sets[0] = {weight:"", reps:""};
+  else e.sets.splice(si, 1);
+  persistDraft(); render();
+}
+function removeEntry(ei){
+  const e = state.draft.entries[ei];
+  if(e.sets.some(hasData) && !confirm("Remove this lift and the sets you entered?")) return;
+  state.draft.entries.splice(ei, 1);
+  persistDraft(); render();
+}
+function setDraftDate(v){
+  if(!v) return;
+  state.draft.date = v;
+  persistDraft(); render();
+}
+const LOADED_EQUIPMENT = ["barbell","dumbbell","machine","cable","kettlebell"];
+function filled(v){ return v !== "" && v != null; }
+// Lifts with sets that look half filled in: reps where a weight was expected,
+// or a weight with no reps.
+function halfFilled(d){
+  const noWeight = [], noReps = [];
+  d.entries.forEach(e => {
+    const name = liftName(e.liftId, e.name);
+    const used = e.sets.filter(hasData);
+    if(used.some(s => !filled(s.reps))) noReps.push(name);
+    if(!used.some(s => !filled(s.weight))) return;
+    const last = lastPerformance(e.liftId, d.date, d.editingSessionId);
+    const l = liftById(e.liftId);
+    const expected = used.some(s => filled(s.weight))
+      || (last ? last.sets.some(x => x.weight != null) : !!(l && LOADED_EQUIPMENT.includes(l.equipment)));
+    if(expected) noWeight.push(name);
+  });
+  return { noWeight, noReps };
+}
+
+function finishSession(){
+  const d = state.draft;
+  if(!d) return;
+  const entries = d.entries.map(e => ({
+    slot: e.slot, plannedLiftId: e.plannedLiftId, plannedName: e.plannedName,
+    liftId: e.liftId, name: e.name,
+    sets: e.sets.filter(hasData).map(s => ({ weight: parseNum(s.weight), reps: parseNum(s.reps) }))
+  })).filter(e => e.sets.length);
+  if(!entries.length){ showToast("Log at least one set first"); return; }
+  const half = halfFilled(d), asks = [];
+  if(half.noWeight.length) asks.push("Reps but no weight (saved as bodyweight): " + half.noWeight.join(", "));
+  if(half.noReps.length) asks.push("Weight but no reps: " + half.noReps.join(", "));
+  if(asks.length && !confirm(asks.join("\n") + "\n\nSave anyway?")) return;
+  // d.id too: a draft left over from a save must not create a second copy.
+  const prior = state.sessions.find(s => s.id === d.editingSessionId || s.id === d.id) || null;
+  const session = {
+    id: prior ? prior.id : d.id,
+    date: d.date || todayStr(),
+    workoutId: d.workoutId, workoutName: d.workoutName, unit: d.unit,
+    entries, createdAt: prior ? prior.createdAt : Date.now()
+  };
+  // Only commit to memory once the write succeeded, so a failed save can be
+  // retried without creating duplicates or losing the draft.
+  const next = state.sessions.slice();
+  if(prior) next[next.indexOf(prior)] = session;
+  else next.push(session);
+  if(!persist(K_SESSIONS, next)) return;
+  state.sessions = next;
+  state.draft = null;
+  persistDraft();
+  showToast(prior ? "Workout updated" : "Workout saved");
+  go("history", { historyView:"date", historyExpanded:session.id }, {replace:true});
+}
+
+// ---------- swapping and picking lifts ----------
+function primaryMuscles(l){ return MUSCLES.filter(m => l[m] === 1); }
+
+// Lifts with the same muscle focus, closest matches first.
+function swapSuggestions(refId){
+  const ref = liftById(refId);
+  if(!ref) return [];
+  const rp = primaryMuscles(ref);
+  if(!rp.length) return [];
+  return state.lifts
+    .filter(l => l.active && l.id !== ref.id && primaryMuscles(l).some(m => rp.includes(m)))
+    .map(l => {
+      const lp = primaryMuscles(l);
+      let score = 0;
+      if(l.movement_type === ref.movement_type) score += 2;
+      if(lp.length === rp.length && lp.every(m => rp.includes(m))) score += 2;
+      if(l.tags.some(t => ref.tags.includes(t))) score += 1;
+      return { l, score };
+    })
+    .sort((a,b) => b.score - a.score || a.l.name.localeCompare(b.l.name))
+    .slice(0, 12)
+    .map(x => x.l);
+}
+function pickerMatches(){
+  const p = state.picker;
+  const q = p.query.trim().toLowerCase();
+  return state.lifts
+    .filter(l => l.active && (!q || l.name.toLowerCase().includes(q)) && (!p.muscle || l[p.muscle] === 1))
+    .sort((a,b) => a.name.localeCompare(b.name));
+}
+function pickerResultsHTML(){
+  const p = state.picker;
+  const filtering = p.query.trim() || p.muscle;
+  let lifts, heading, note = "";
+  if(filtering){
+    const m = pickerMatches();
+    lifts = m.slice(0, 60);
+    heading = m.length + " match" + (m.length === 1 ? "" : "es");
+    if(m.length > 60) note = "Showing the first 60 - keep typing to narrow it down.";
+  } else if(p.refLiftId && swapSuggestions(p.refLiftId).length){
+    lifts = swapSuggestions(p.refLiftId);
+    heading = "Suggested swaps";
+    note = "Same muscle focus. Search above to pick any other lift.";
+  } else {
+    const m = pickerMatches();
+    lifts = m.slice(0, 40);
+    heading = "All lifts";
+    if(m.length > 40) note = "Showing 40 of " + m.length + " - search to narrow it down.";
+  }
+  const rows = lifts.map(l => `
+    <div class="lift-row" onclick="pickLift('${l.id}')">
+      <div>
+        <div class="name">${esc(l.name)}</div>
+        <div class="meta">${esc(primaryMuscles(l).join(", ") || l.tags.join(", "))} &middot; ${esc(l.equipment)}</div>
+      </div>
+    </div>`).join("");
+  const q = p.query.trim().toLowerCase();
+  if(q && state.lifts.some(l => !l.active && l.name.toLowerCase().includes(q))){
+    note += (note ? " " : "") + "Excluded lifts are hidden - turn them on in your lift list.";
+  }
+  return `<label>${esc(heading)}</label>${rows || `<p class="empty-note">No lifts found.</p>`}${note ? `<p class="small-note">${esc(note)}</p>` : ""}`;
+}
+// Only the results list refreshes while typing, so the search box keeps focus.
+function pickerSearch(v){
+  state.picker.query = v;
+  document.getElementById("picker-results").innerHTML = pickerResultsHTML();
+}
+function pickerMuscle(v){
+  state.picker.muscle = v;
+  document.getElementById("picker-results").innerHTML = pickerResultsHTML();
+}
+function startSwap(ei){
+  const e = state.draft.entries[ei];
+  go("picker", { picker:{ mode:"session-swap", index:ei, refLiftId:e.liftId, query:"", muscle:"" } });
+}
+function startAddToSession(){
+  go("picker", { picker:{ mode:"session-add", index:null, refLiftId:null, query:"", muscle:"" } });
+}
+function startWorkoutPicker(mode, index){
+  const ref = index != null ? state.workoutDraft.items[index].liftId : null;
+  go("picker", { picker:{ mode, index, refLiftId:ref, query:"", muscle:"" } });
+}
+function pickLift(id){
+  const p = state.picker;
+  const l = liftById(id);
+  if(!p || !l) return;
+  if(!l.active){ showToast(l.name + " is excluded"); return; }
+  if(p.mode === "session-add"){
+    state.draft.entries.push({
+      slot:null, plannedLiftId:null, plannedName:"", liftId:l.id, name:l.name,
+      sets: initialSets(l.id, state.draft.date, state.draft.editingSessionId)
+    });
+    persistDraft(); go("session"); return;
+  }
+  if(p.mode === "session-swap"){
+    const e = state.draft.entries[p.index];
+    if(!e || e.liftId === id){ go("session"); return; }
+    const w = state.workouts.find(x => x.id === state.draft.workoutId);
+    const canUpdate = !!(w && e.slot != null && w.items[e.slot] && w.items[e.slot].liftId === e.plannedLiftId);
+    if(canUpdate){ go("session", { swapPrompt:{ index:p.index, liftId:id } }); }
+    else { applySwap(p.index, id, false); go("session"); }
+    return;
+  }
+  if(p.mode === "workout-add"){
+    state.workoutDraft.items.push({ liftId:l.id, name:l.name });
+    go("workoutEdit"); return;
+  }
+  if(p.mode === "workout-swap"){
+    state.workoutDraft.items[p.index] = { liftId:l.id, name:l.name };
+    go("workoutEdit"); return;
+  }
+}
+// "Just today" keeps the saved workout as is and remembers what was planned;
+// "also update" changes the saved workout going forward.
+function applySwap(ei, liftId, updateSaved){
+  const e = state.draft.entries[ei];
+  const l = liftById(liftId);
+  if(!e || !l) return;
+  if(updateSaved){
+    const i = state.workouts.findIndex(x => x.id === state.draft.workoutId);
+    const w = state.workouts[i];
+    if(w && e.slot != null && w.items[e.slot]){
+      const items = w.items.slice();
+      items[e.slot] = { liftId:l.id, name:l.name };
+      const next = state.workouts.slice();
+      next[i] = Object.assign({}, w, { items });
+      if(!persist(K_WORKOUTS, next)) return;
+      state.workouts = next;
+    } else updateSaved = false;
+  }
+  const done = e.sets.filter(hasData);
+  // Editing a past workout is a correction, so there the sets move with the swap.
+  if(done.length && !state.draft.editingSessionId){
+    const added = {
+      slot: e.slot,
+      plannedLiftId: updateSaved ? l.id : e.plannedLiftId,
+      plannedName: updateSaved ? l.name : e.plannedName,
+      liftId: l.id, name: l.name,
+      sets: initialSets(l.id, state.draft.date, state.draft.editingSessionId)
+    };
+    const kept = liftName(e.liftId, e.name);
+    e.sets = done;
+    e.slot = null; e.plannedLiftId = null; e.plannedName = "";
+    state.draft.entries.splice(ei + 1, 0, added);
+    showToast("Kept your sets for " + kept);
+  } else {
+    if(updateSaved){ e.plannedLiftId = l.id; e.plannedName = l.name; }
+    e.liftId = l.id;
+    e.name = l.name;
+    if(!done.length) e.sets = initialSets(l.id, state.draft.date, state.draft.editingSessionId);
+  }
+  persistDraft();
+}
+function confirmSwap(updateSaved){
+  const sp = state.swapPrompt;
+  if(!sp) return;
+  applySwap(sp.index, sp.liftId, updateSaved);
+  state.swapPrompt = null;
+  render();
+}
+function cancelSwap(){ state.swapPrompt = null; render(); }
+
+// ---------- saved workouts ----------
+function newWorkout(){ go("workoutEdit", { workoutDraft:{ id:null, name:"", items:[] } }); }
+function editWorkout(id){
+  const w = state.workouts.find(x => x.id === id);
+  if(w) go("workoutEdit", { workoutDraft: JSON.parse(JSON.stringify(w)) });
+}
+function useStarter(i){
+  const s = STARTER_WORKOUTS[i];
+  const items = [], used = new Set(s.items), changed = [];
+  s.items.map(liftById).filter(Boolean).forEach(l => {
+    if(l.active){ items.push({ liftId:l.id, name:l.name }); return; }
+    const sub = swapSuggestions(l.id).find(x => !used.has(x.id));
+    if(sub){ used.add(sub.id); items.push({ liftId:sub.id, name:sub.name }); changed.push(sub.name + " instead of " + l.name); }
+    else changed.push(l.name + " left out");
+  });
+  go("workoutEdit", { workoutDraft:{ id:null, name:s.name, items } });
+  if(changed.length) showToast(changed.join(", "));
+}
+function moveWorkoutItem(i, dir){
+  const a = state.workoutDraft.items;
+  const j = i + dir;
+  if(j < 0 || j >= a.length) return;
+  const t = a[i]; a[i] = a[j]; a[j] = t;
+  render();
+}
+function removeWorkoutItem(i){ state.workoutDraft.items.splice(i, 1); render(); }
+function saveWorkoutForm(){
+  const d = state.workoutDraft;
+  const name = (d.name || "").trim();
+  if(!name){ showToast("Give the workout a name"); return; }
+  if(!d.items.length){ showToast("Add at least one lift"); return; }
+  const idx = d.id ? state.workouts.findIndex(w => w.id === d.id) : -1;
+  const w = { id: idx >= 0 ? d.id : uid(), name, items: d.items.map(it => ({ liftId:it.liftId, name:it.name })) };
+  const next = state.workouts.slice();
+  if(idx >= 0) next[idx] = w; else next.push(w);
+  if(!persist(K_WORKOUTS, next)) return;
+  state.workouts = next;
+  showToast(idx >= 0 ? "Workout updated" : "Workout saved");
+  go("workouts", null, {replace:true});
+}
+function deleteWorkoutForm(){
+  if(!confirm("Delete this saved workout? Your logged history stays.")) return;
+  const next = state.workouts.filter(w => w.id !== state.workoutDraft.id);
+  if(!persist(K_WORKOUTS, next)) return;
+  state.workouts = next;
+  showToast("Workout deleted");
+  go("workouts", null, {replace:true});
+}
+function saveGeneratedAsWorkout(){
+  const items = state.workoutResult.map(id => liftById(id)).filter(l => l && l.active).map(l => ({ liftId:l.id, name:l.name }));
+  const label = (WORKOUT_TYPES[state.workoutType] || {}).label || "Generated";
+  go("workoutEdit", { workoutDraft:{ id:null, name: label + " Workout", items } });
+}
+
+// ---------- settings and history ----------
+function setUnit(u){ state.settings.unit = u === "kg" ? "kg" : "lb"; saveSettings(); render(); }
+function dismissTip(){ state.settings.tipDismissed = true; saveSettings(); render(); }
+function setHistoryView(v){ state.historyView = v; render(); }
+function toggleSessionDetail(id){ state.historyExpanded = state.historyExpanded === id ? null : id; render(); }
+function openLiftHistory(id){ go("liftHistory", { historyLiftId:id }); }
+// Every lift that has been logged, most recently done first.
+function liftsWithHistory(){
+  const map = Object.create(null);
+  state.sessions.forEach(s => s.entries.forEach(e => {
+    if(!e.sets.length) return;
+    const m = map[e.liftId] || (map[e.liftId] = { liftId:e.liftId, name:e.name, last:"", sets:[] });
+    if(s.date > m.last){ m.last = s.date; m.name = e.name; }
+    e.sets.forEach(x => m.sets.push({ weight:x.weight, reps:x.reps, unit:s.unit || "lb" }));
+  }));
+  return Object.keys(map).map(k => map[k]).sort((a,b) => a.last < b.last ? 1 : a.last > b.last ? -1 : 0);
+}
+
+// ---------- WORKOUT TRACKING: pages ----------
+function isStandalone(){
+  try{
+    return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+  }catch(e){ return false; }
+}
+
+function renderHome(){
+  const libLabel = CLIENT_MODE ? "Lift Library" : "Search & Edit Lifts";
+  const libSub = CLIENT_MODE ? "Browse lifts and see how each one is done" : "Find a lift, update it, or disable it";
+  const tip = (CLIENT_MODE && !state.settings.tipDismissed && !isStandalone()) ? `
+    <div class="tip-card">
+      <b>Add this app to your home screen first.</b>
+      <p>iPhone: tap the Share button, then <i>Add to Home Screen</i>. Android: open the browser menu, then <i>Add to Home screen</i>. Do this before you log anything, so your workouts stay in the app.</p>
+      <button class="secondary" onclick="dismissTip()">Got it</button>
+    </div>` : "";
+  const nSessions = state.sessions.length;
+  return `
+  ${topbar("Iron Log", null)}
+  <main>
+    ${tip}
+    ${damagedBannerHTML()}
+    ${backupBannerHTML()}
+    <button class="menu-btn" onclick="go('today')">Today
+      <span class="sub">${state.draft ? "Workout in progress &mdash; tap to resume" : "Log today's workout"}</span>
+    </button>
+    <button class="menu-btn" onclick="go('workouts')">My Workouts
+      <span class="sub">${state.workouts.length} saved &middot; build one or start from a template</span>
+    </button>
+    <button class="menu-btn" onclick="go('history')">History
+      <span class="sub">${nSessions} workout${nSessions === 1 ? "" : "s"} logged</span>
+    </button>
+    <button class="menu-btn" onclick="go('generate')">Generate Workout
+      <span class="sub">${CLIENT_MODE ? "Get a randomized workout and save it" : "Pick a workout type, get a randomized set of lifts"}</span>
+    </button>
+    ${CLIENT_MODE ? "" : `<button class="menu-btn" onclick="go('stations')">Station Workout
+      <span class="sub">Build a multi-station circuit for a class</span>
+    </button>`}
+    <button class="menu-btn" onclick="go('search', {searchQuery:''})">${libLabel}
+      <span class="sub">${libSub}</span>
+    </button>
+    <button class="menu-btn" onclick="openLiftForm({})">Add New Lift
+      <span class="sub">Add a movement not already in the library</span>
+    </button>
+    ${CLIENT_MODE ? "" : `<button class="menu-btn" onclick="go('presets')">Workout Presets
+      <span class="sub">Save equipment available at a location (${state.presets.length} saved)</span>
+    </button>`}
+    ${CLIENT_MODE ? "" : `<button class="menu-btn ghost" onclick="go('data')">Import / Export Data (${state.lifts.length} lifts)</button>`}
+    <button class="menu-btn" onclick="go('backup')">Back Up &amp; Share
+      <span class="sub">${state.settings.lastBackup ? "Last backup " + agoLabel(state.settings.lastBackup) : "Save a backup or share your log"}</span>
+    </button>
+    <button class="menu-btn ghost" onclick="go('settings')">Settings</button>
+  </main>`;
+}
+
+function renderToday(){
+  const d = state.draft;
+  const draftCard = d ? `
+    <div class="station-card">
+      <div class="station-header">In progress</div>
+      <div style="font-weight:700; font-size:16px;">${esc(d.workoutName)}</div>
+      <div class="small-note" style="margin:4px 0 0;">${esc(fmtDate(d.date))} &middot; ${d.entries.length} lift${d.entries.length === 1 ? "" : "s"}</div>
+      <button class="primary" style="margin-top:14px;" onclick="resumeSession()">Resume Workout</button>
+      <button class="secondary danger" onclick="discardDraft()">Discard</button>
+    </div>` : "";
+  const list = state.workouts.map(w => `
+    <div class="lift-row" onclick="startSession('${w.id}')">
+      <div>
+        <div class="name">${esc(w.name)}</div>
+        <div class="meta">${w.items.length} lift${w.items.length === 1 ? "" : "s"}</div>
+      </div>
+      <span class="pill">Start</span>
+    </div>`).join("");
+  return `
+  ${topbar("Today", "home")}
+  <main>
+    <p class="small-note" style="margin:0 0 16px;">${esc(fmtDate(todayStr()))}</p>
+    ${draftCard}
+    <label>Start a workout</label>
+    ${list || `<p class="empty-note">You haven't saved any workouts yet. Start from a template or build your own, then come back here to log it.</p>`}
+    <button class="secondary" onclick="startSession(null)">Start an empty workout</button>
+    ${state.workouts.length ? "" : `<button class="primary" onclick="go('workouts')">Set up My Workouts</button>`}
+  </main>`;
+}
+
+function renderSession(){
+  const d = state.draft;
+  if(!d){
+    return `${topbar("Workout", "today")}<main>
+      <p class="empty-note">No workout in progress.</p>
+      <button class="primary" onclick="go('today')">Back to Today</button></main>`;
+  }
+  const unit = d.unit || unitLabel();
+  const cards = d.entries.map((e, ei) => {
+    const last = lastPerformance(e.liftId, d.date, d.editingSessionId);
+    const lastLine = last
+      ? `Last (${esc(fmtDate(last.date))}): ${esc(fmtSets(last.sets))} ${esc(last.unit)}`
+      : "No history for this lift yet";
+    const planned = (e.plannedLiftId && e.plannedLiftId !== e.liftId)
+      ? `<div class="entry-note planned">Planned: ${esc(liftName(e.plannedLiftId, e.plannedName))}</div>` : "";
+    const rows = e.sets.map((s, si) => {
+      return `<div class="set-num">${si + 1}</div>
+        <input type="text" inputmode="decimal" aria-label="Weight, set ${si + 1}" value="${esc(s.weight)}" oninput="updateSet(${ei},${si},'weight',this)">
+        <input type="text" inputmode="numeric" aria-label="Reps, set ${si + 1}" value="${esc(s.reps)}" oninput="updateSet(${ei},${si},'reps',this)">
+        <button class="icon-btn" onclick="removeSet(${ei},${si})" title="Remove set">&times;</button>`;
+    }).join("");
+    return `
+    <div class="entry-card">
+      <div class="entry-head">
+        <div class="entry-title">
+          <span class="entry-name">${esc(liftName(e.liftId, e.name))}</span>
+          <button class="info-btn" onclick='openModal("${e.liftId}")' title="View description">&#9432;</button>
+        </div>
+        <div class="entry-actions">
+          <button class="icon-btn" onclick="startSwap(${ei})" title="Swap lift">&#8644;</button>
+          <button class="icon-btn" onclick="removeEntry(${ei})" title="Remove lift">&times;</button>
+        </div>
+      </div>
+      ${planned}
+      <div class="entry-note">${lastLine}</div>
+      <div class="set-grid">
+        <div class="hd" style="text-align:center;">Set</div><div class="hd">Weight (${esc(unit)})</div><div class="hd">Reps</div><div></div>
+        ${rows}
+      </div>
+      <button class="secondary" style="margin-top:12px;" onclick="addSet(${ei})">+ Add set</button>
+    </div>`;
+  }).join("");
+  return `
+  ${topbar(d.editingSessionId ? "Edit Workout" : d.workoutName, d.editingSessionId ? "history" : "today")}
+  <main>
+    <label>Date</label>
+    <input type="date" value="${esc(d.date)}" onchange="setDraftDate(this.value)">
+    ${d.skipped && d.skipped.length ? `<p class="small-note">Left out: ${d.skipped.map(x => esc(x.name) + " (excluded)").join(", ")}</p>` : ""}
+    <p class="small-note">Weights in ${esc(unit)}. Leave weight blank for bodyweight. Your entries save as you type.</p>
+    <div style="margin-top:16px;">
+      ${cards || `<p class="empty-note">No lifts yet. Add one below.</p>`}
+    </div>
+    <button class="secondary" onclick="startAddToSession()">+ Add lift</button>
+    <button class="primary" onclick="finishSession()">${d.editingSessionId ? "Save Changes" : "Finish Workout"}</button>
+    <button class="secondary danger" onclick="discardDraft()">Discard</button>
+  </main>`;
+}
+function renderSwapPrompt(){
+  const sp = state.swapPrompt;
+  if(!sp || !state.draft || state.page !== "session") return "";
+  const e = state.draft.entries[sp.index];
+  if(!e) return "";
+  return `<div class="modal-backdrop" onclick="if(event.target===this) cancelSwap()">
+    <div class="modal-sheet">
+      <h3>Swap lift</h3>
+      <p>Replace <b>${esc(liftName(e.liftId, e.name))}</b> with <b>${esc(liftName(sp.liftId))}</b>?</p>
+      <button class="primary" onclick="confirmSwap(false)">Just today</button>
+      <button class="secondary" onclick="confirmSwap(true)">Also update my saved workout</button>
+      <button class="modal-close" onclick="cancelSwap()">Cancel</button>
+    </div>
+  </div>`;
+}
+
+function renderWorkouts(){
+  const mine = state.workouts.map(w => `
+    <div class="lift-row" onclick="editWorkout('${w.id}')">
+      <div>
+        <div class="name">${esc(w.name)}</div>
+        <div class="meta">${w.items.length} lift${w.items.length === 1 ? "" : "s"}</div>
+      </div>
+      <span class="pill" onclick="event.stopPropagation(); startSession('${w.id}')">Start</span>
+    </div>`).join("");
+  const starters = STARTER_WORKOUTS.map((s, i) => `
+    <div class="lift-row" onclick="useStarter(${i})">
+      <div>
+        <div class="name">${esc(s.name)}</div>
+        <div class="meta">${s.items.length} lifts &middot; copy and edit</div>
+      </div>
+    </div>`).join("");
+  return `
+  ${topbar("My Workouts", "home")}
+  <main>
+    <button class="primary" style="margin-top:0;" onclick="newWorkout()">+ New Workout</button>
+    <div style="margin-top:16px;">
+      ${mine || `<p class="empty-note">No saved workouts yet.</p>`}
+    </div>
+    <label>Start from a template</label>
+    ${starters}
+    <button class="secondary" onclick="go('generate')">Build one with the generator</button>
+  </main>`;
+}
+
+function renderWorkoutEdit(){
+  const d = state.workoutDraft;
+  if(!d){ return `${topbar("Workout", "workouts")}<main><p class="empty-note">Nothing to edit.</p></main>`; }
+  const isNew = !(d.id && state.workouts.some(w => w.id === d.id));
+  const rows = d.items.map((it, i) => {
+    const l = liftById(it.liftId);
+    return `
+    <div class="result-row" style="flex-wrap:wrap;">
+      <div class="plate">${i + 1}</div>
+      <div class="info">
+        <div class="name-row"><span class="entry-name" style="font-size:15px;">${esc(liftName(it.liftId, it.name))}</span></div>
+        <div class="meta">${l ? esc(l.equipment) : "no longer in library"}${l && !l.active ? ` <span class="tag-inactive">Excluded</span>` : ""}</div>
+      </div>
+      <div class="entry-actions" style="width:100%; justify-content:flex-end;">
+        <button class="icon-btn" onclick="moveWorkoutItem(${i},-1)" title="Move up">&uarr;</button>
+        <button class="icon-btn" onclick="moveWorkoutItem(${i},1)" title="Move down">&darr;</button>
+        <button class="icon-btn" onclick="startWorkoutPicker('workout-swap',${i})" title="Swap lift">&#8644;</button>
+        <button class="icon-btn" onclick="removeWorkoutItem(${i})" title="Remove lift">&times;</button>
+      </div>
+    </div>`;
+  }).join("");
+  return `
+  ${topbar(isNew ? "New Workout" : "Edit Workout", "workouts")}
+  <main>
+    <label>Workout Name</label>
+    <input type="text" value="${esc(d.name)}" placeholder="e.g. Push Day" oninput="state.workoutDraft.name=this.value">
+    <label>Lifts (${d.items.length})</label>
+    ${rows || `<p class="empty-note">No lifts yet.</p>`}
+    <button class="secondary" onclick="startWorkoutPicker('workout-add', null)">+ Add lift</button>
+    <button class="primary" onclick="saveWorkoutForm()">${isNew ? "Save Workout" : "Save Changes"}</button>
+    ${isNew ? "" : `<button class="secondary danger" onclick="deleteWorkoutForm()">Delete Workout</button>`}
+  </main>`;
+}
+
+function renderPicker(){
+  const p = state.picker;
+  if(!p) return `${topbar("Pick a Lift", "home")}<main><p class="empty-note">Nothing to pick right now.</p></main>`;
+  const back = p.mode.indexOf("session") === 0 ? "session" : "workoutEdit";
+  const swapping = p.mode.indexOf("swap") !== -1;
+  const muscleOpts = `<option value="">Muscle: All</option>` + MUSCLES.map(m =>
+    `<option value="${m}" ${p.muscle === m ? "selected" : ""}>${m[0].toUpperCase() + m.slice(1)}</option>`).join("");
+  return `
+  ${topbar(swapping ? "Swap Lift" : "Add Lift", back)}
+  <main>
+    ${swapping && p.refLiftId ? `<p class="small-note" style="margin:0 0 12px;">Replacing <b>${esc(liftName(p.refLiftId))}</b></p>` : ""}
+    <input class="search-input" type="text" placeholder="Search by name..." value="${esc(p.query)}" oninput="pickerSearch(this.value)">
+    <select onchange="pickerMuscle(this.value)">${muscleOpts}</select>
+    <div id="picker-results">${pickerResultsHTML()}</div>
+    <button class="secondary" onclick="openLiftForm({prefill:state.picker.query.trim()})">Can't find it? Add a new lift</button>
+  </main>`;
+}
+
+function renderHistory(){
+  const tabs = `<div class="tabs">
+    <button class="tab ${state.historyView === "date" ? "on" : ""}" onclick="setHistoryView('date')">By Date</button>
+    <button class="tab ${state.historyView === "lift" ? "on" : ""}" onclick="setHistoryView('lift')">By Lift</button>
+  </div>`;
+  let body = "";
+  if(!state.sessions.length){
+    body = `<p class="empty-note">Nothing logged yet. Finish a workout from the Today page and it will show up here.</p>`;
+  } else if(state.historyView === "lift"){
+    body = liftsWithHistory().map(m => {
+      const b = bestSet(m.sets);
+      return `
+      <div class="lift-row" onclick="openLiftHistory('${m.liftId}')">
+        <div>
+          <div class="name">${esc(liftName(m.liftId, m.name))}</div>
+          <div class="meta">Last ${esc(fmtDate(m.last))}${b ? " &middot; Best " + esc(fmtSet(b)) + " " + esc(b.unit) : ""}</div>
+        </div>
+      </div>`;
+    }).join("");
+  } else {
+    body = sessionsSorted().map(s => {
+      const open = state.historyExpanded === s.id;
+      const nSets = s.entries.reduce((n, e) => n + e.sets.length, 0);
+      const detail = open ? `<div class="session-detail">` + s.entries.map(e => {
+        const swapped = e.plannedLiftId && e.plannedLiftId !== e.liftId;
+        return `<div class="session-lift">
+          <div class="entry-name" style="font-size:15px;">${esc(liftName(e.liftId, e.name))}</div>
+          ${swapped ? `<div class="entry-note planned">Planned: ${esc(liftName(e.plannedLiftId, e.plannedName))}</div>` : ""}
+          <div class="entry-note">${esc(fmtSets(e.sets))} ${esc(s.unit)}</div>
+        </div>`;
+      }).join("") + `
+        <button class="secondary" onclick="shareSession('${s.id}')">Share this workout</button>
+        <button class="secondary" onclick="editSession('${s.id}')">Edit</button>
+        <button class="secondary danger" onclick="deleteSession('${s.id}')">Delete</button>
+      </div>` : "";
+      return `
+      <div class="session-card">
+        <div class="session-head" onclick="toggleSessionDetail('${s.id}')">
+          <div>
+            <div class="name">${esc(fmtDate(s.date))}</div>
+            <div class="meta">${esc(s.workoutName)} &middot; ${s.entries.length} lift${s.entries.length === 1 ? "" : "s"} &middot; ${nSets} set${nSets === 1 ? "" : "s"}</div>
+          </div>
+          <span class="chev">${open ? "&#9662;" : "&#9656;"}</span>
+        </div>
+        ${detail}
+      </div>`;
+    }).join("");
+  }
+  return `
+  ${topbar("History", "home")}
+  <main>
+    ${tabs}
+    ${body}
+  </main>`;
+}
+
+function renderLiftHistory(){
+  const id = state.historyLiftId;
+  const rows = [];
+  const allSets = [];
+  sessionsSorted().forEach(s => s.entries.forEach(e => {
+    if(e.liftId !== id || !e.sets.length) return;
+    rows.push({ s, e });
+    e.sets.forEach(x => allSets.push({ weight:x.weight, reps:x.reps, unit:s.unit || "lb" }));
+  }));
+  const name = liftName(id, rows.length ? rows[0].e.name : "");
+  const b = bestSet(allSets);
+  return `
+  ${topbar(name, "history")}
+  <main>
+    ${b ? `<div class="station-card">
+      <div class="station-header">Best set</div>
+      <div style="font-weight:800; font-size:22px;">${esc(fmtSet(b))} ${esc(b.unit)}</div>
+    </div>` : ""}
+    ${rows.length ? rows.map(r => `
+      <div class="session-card">
+        <div class="session-lift" style="padding:12px 14px;">
+          <div class="name">${esc(fmtDate(r.s.date))}</div>
+          <div class="meta">${esc(r.s.workoutName)}</div>
+          <div class="entry-note">${esc(fmtSets(r.e.sets))} ${esc(r.s.unit)}</div>
+        </div>
+      </div>`).join("") : `<p class="empty-note">No logged sets for this lift yet.</p>`}
+  </main>`;
+}
+
+function renderSettings(){
+  return `
+  ${topbar("Settings", "home")}
+  <main>
+    <label>Your name</label>
+    <input type="text" value="${esc(state.settings.name)}" placeholder="Added to logs you share" oninput="setName(this.value)">
+    <label>Weight units</label>
+    <select onchange="setUnit(this.value)">
+      <option value="lb" ${state.settings.unit === "lb" ? "selected" : ""}>Pounds (lb)</option>
+      <option value="kg" ${state.settings.unit === "kg" ? "selected" : ""}>Kilograms (kg)</option>
+    </select>
+    <p class="small-note">Units only label your numbers. Past workouts keep the unit they were logged in, and nothing is converted.</p>
+    <div class="divider"></div>
+    <label>On this device</label>
+    <p class="small-note">${state.sessions.length} logged workout${state.sessions.length === 1 ? "" : "s"} &middot; ${state.workouts.length} saved workout${state.workouts.length === 1 ? "" : "s"}. Everything is stored on this phone only.</p>
+    <p class="small-note">App version ${APP_VERSION}</p>
+  </main>`;
+}
+
+// ---------- BACKUP, RESTORE AND SHARING ----------
+const BACKUP_VERSION = 1;
+const DAY_MS = 86400000;
+
+// Adds any library lift this device doesn't have yet, without touching the
+// ones it does (so edits and active toggles are kept).
+function backfillSeed(list){
+  const have = new Set(list.map(l => l.id));
+  const missing = SEED_LIFTS.filter(l => !have.has(l.id)).map(l => JSON.parse(JSON.stringify(l)));
+  return { lifts: list.concat(missing), added: missing.length };
+}
+function unionById(existing, incoming){
+  const have = new Set(existing.map(x => x.id));
+  return existing.concat(incoming.filter(x => !have.has(x.id)));
+}
+
+// ---------- readable text for sharing with a trainer ----------
+function cutoffDate(days){
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function sessionsForRange(range){
+  const all = sessionsSorted();
+  if(range === "all") return all;
+  const cut = cutoffDate(parseInt(range, 10) || 30);
+  return all.filter(s => s.date >= cut);
+}
+// Plain characters only, so the text survives any messaging app.
+function plainSet(s){ return (s.weight == null ? "BW" : s.weight) + " x " + (s.reps == null ? "-" : s.reps); }
+function sessionText(s){
+  const lines = [fmtDate(s.date) + " - " + s.workoutName];
+  s.entries.forEach(e => {
+    const swapped = e.plannedLiftId && e.plannedLiftId !== e.liftId;
+    lines.push("  " + liftName(e.liftId, e.name) + (swapped ? " (planned: " + liftName(e.plannedLiftId, e.plannedName) + ")" : ""));
+    const anyWeight = e.sets.some(x => x.weight != null);
+    lines.push("    " + e.sets.map(plainSet).join(", ") + (anyWeight ? " " + s.unit : ""));
+  });
+  return lines.join("\n");
+}
+function logText(sessions){
+  const who = state.settings.name ? " - " + state.settings.name : "";
+  return "Workout log" + who + "\n\n" + sessions.map(sessionText).join("\n\n");
+}
+
+// Share sheet first; if the browser has none (or isn't on https), copy to the
+// clipboard; failing that, show the text so it can be selected by hand.
+async function shareText(title, text){
+  try{
+    if(typeof navigator !== "undefined" && navigator.share){
+      await navigator.share({ title, text });
+      return "shared";
+    }
+  }catch(e){
+    if(e && e.name === "AbortError") return "cancelled";
+  }
+  try{
+    if(typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(text);
+      showToast("Copied - paste it into a message or email");
+      return "copied";
+    }
+  }catch(e){}
+  state.textSheet = { title, text };
+  render();
+  return "sheet";
+}
+function shareLog(){
+  const sessions = sessionsForRange(state.shareRange);
+  if(!sessions.length){ showToast("Nothing logged in that range"); return Promise.resolve("empty"); }
+  return shareText("Workout log", logText(sessions));
+}
+function shareSession(id){
+  const s = state.sessions.find(x => x.id === id);
+  if(!s) return Promise.resolve("missing");
+  return shareText(s.workoutName + " - " + fmtDate(s.date), logText([s]));
+}
+function closeTextSheet(){ state.textSheet = null; render(); }
+function copyTextSheet(){
+  const el = document.getElementById("share-text");
+  if(!el) return;
+  el.focus(); el.select();
+  try{ el.setSelectionRange(0, el.value.length); }catch(e){}
+  let done = false;
+  try{ done = document.execCommand("copy"); }catch(e){}
+  showToast(done ? "Copied" : "Selected - press and hold to copy");
+}
+
+// ---------- full backup file ----------
+function buildBackup(){
+  return {
+    app: "iron-log", backupVersion: BACKUP_VERSION, schemaVersion: SCHEMA_VERSION,
+    build: CLIENT_MODE ? "client" : "full", exportedAt: new Date().toISOString(),
+    settings: { unit: state.settings.unit, name: state.settings.name },
+    library: { seedRev: SEED_REV },
+    lifts: state.lifts, workouts: state.workouts, sessions: state.sessions, presets: state.presets
+  };
+}
+// Share sheet with the file attached; otherwise a normal download.
+async function shareFile(filename, content, mime){
+  try{
+    if(typeof File !== "undefined" && typeof navigator !== "undefined" && navigator.canShare && navigator.share){
+      const file = new File([content], filename, { type: mime });
+      if(navigator.canShare({ files: [file] })){
+        try{ await navigator.share({ files: [file], title: filename }); return "shared"; }
+        catch(e){ if(e && e.name === "AbortError") return "cancelled"; }
+      }
+    }
+  }catch(e){}
+  try{
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return "downloaded";
+  }catch(e){ return "failed"; }
+}
+// Saved as .txt because phone share sheets accept that more reliably than .json.
+function markBackedUp(){
+  state.settings.lastBackup = Date.now();
+  state.settings.remindAfter = 0;
+  saveSettings();
+}
+// Saved as .txt because phone share sheets accept that more reliably than .json.
+async function exportBackup(){
+  const text = JSON.stringify(buildBackup());
+  const res = await shareFile("iron-log-backup-" + todayStr() + ".txt", text, "text/plain");
+  if(res === "shared"){
+    markBackedUp();
+    showToast("Backup sent - keep that file somewhere safe");
+    render();
+  } else if(res === "downloaded"){
+    // A browser can't tell us whether a download really saved.
+    state.backupConfirm = { text };
+    render();
+  } else if(res === "failed"){
+    state.textSheet = { title: "Copy this and keep it somewhere safe", text };
+    render();
+  }
+  return res;
+}
+function answerBackup(saved){
+  const c = state.backupConfirm;
+  if(!c) return;
+  state.backupConfirm = null;
+  if(saved) markBackedUp();
+  else state.textSheet = { title: "Copy this and keep it somewhere safe", text: c.text };
+  render();
+}
+function renderBackupConfirm(){
+  if(!state.backupConfirm) return "";
+  return `<div class="modal-backdrop">
+    <div class="modal-sheet">
+      <h3>Did the file save?</h3>
+      <p>Look for it in your Files or Downloads.</p>
+      <button class="primary" onclick="answerBackup(true)">Yes, I have it</button>
+      <button class="secondary" onclick="answerBackup(false)">No</button>
+    </div>
+  </div>`;
+}
+
+// ---------- restore ----------
+function parseBackup(text){
+  const notBackup = { error: "That file doesn't look like an Iron Log backup." };
+  let obj;
+  try{ obj = JSON.parse(text); }catch(e){ return notBackup; }
+  if(!obj || typeof obj !== "object" || obj.app !== "iron-log" || typeof obj.backupVersion !== "number") return notBackup;
+  if(obj.backupVersion > BACKUP_VERSION){
+    return { error: "This backup is from a newer version of the app. Update the app, then try again." };
+  }
+  const objs = v => (Array.isArray(v) ? v : []).filter(x => x && typeof x === "object");
+  const rev = obj.library && typeof obj.library.seedRev === "number" ? obj.library.seedRev : 0;
+  const clean = (v, normalize) => objs(v).map(x => { try{ return normalize(x); }catch(e){ return null; } }).filter(Boolean);
+  return {
+    build: obj.build === "client" ? "client" : obj.build === "full" ? "full" : (CLIENT_MODE ? "client" : "full"),
+    exportedAt: typeof obj.exportedAt === "string" ? obj.exportedAt : "",
+    data: {
+      sessions: clean(obj.sessions, normalizeSession),
+      workouts: clean(obj.workouts, normalizeWorkout),
+      lifts: applySeedPatches(repairIds(clean(obj.lifts, normalizeLift)), rev),
+      presets: clean(obj.presets, normalizePreset),
+      settings: obj.settings && typeof obj.settings === "object" ? obj.settings : {}
+    }
+  };
+}
+function handleBackupText(text){
+  const r = parseBackup(text);
+  if(r.error){ showToast(r.error); return false; }
+  state.restorePrompt = r;
+  render();
+  return true;
+}
+function restoreFromFile(input){
+  const f = input.files && input.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = e => { handleBackupText(String(e.target.result || "")); };
+  reader.onerror = () => showToast("Couldn't read that file");
+  reader.readAsText(f);
+  input.value = ""; // lets the same file be picked again
+}
+// All-or-nothing: if any write fails, put what was on disk back the way it was.
+// All-or-nothing: if any write fails, put the stored text back exactly.
+function commitAll(next){
+  const keys = [[K_LIFTS,"lifts"], [K_WORKOUTS,"workouts"], [K_SESSIONS,"sessions"], [K_PRESETS,"presets"], [K_SETTINGS,"settings"]]
+    .filter(k => k[1] in next);
+  const prev = [];
+  for(const [key, name] of keys){
+    let raw = null;
+    try{ raw = localStorage.getItem(key); }catch(e){}
+    prev.push([key, raw]);
+    if(!persist(key, next[name])){
+      prev.forEach(([k, old]) => {
+        try{ if(old === null) localStorage.removeItem(k); else localStorage.setItem(k, old); }catch(e){}
+      });
+      return false;
+    }
+  }
+  Object.keys(next).forEach(k => { state[k] = next[k]; });
+  return true;
+}
+// Built-in lifts exist on every phone, so restoring has to decide whose copy
+// wins. "active" differs between the builds (the trainer's gym exclusions), so
+// a value the other build only had by default is not carried across.
+function defaultActive(id, build){
+  const raw = RAW_SEED_LIFTS.find(l => l.id === id);
+  return !raw || build === "client" || raw.active !== 0 ? 1 : 0;
+}
+function restoredActive(theirs, build){
+  const mine = CLIENT_MODE ? "client" : "full";
+  return theirs.active !== defaultActive(theirs.id, build) ? theirs.active : defaultActive(theirs.id, mine);
+}
+function mergeLifts(here, incoming, build){
+  const theirs = new Map(incoming.map(l => [l.id, l]));
+  const out = here.map(l => {
+    const t = theirs.get(l.id);
+    const seed = SEED_LIFTS.find(x => x.id === l.id);
+    if(!t || !seed) return l;    // your own lifts: this phone's copy stays
+    // This phone's content wins only if it was edited here.
+    const base = normalizeLift(JSON.parse(JSON.stringify(seed)));
+    const merged = Object.assign({}, contentKey(l) === contentKey(base) ? t : l);
+    merged.active = l.active !== seed.active ? l.active : restoredActive(t, build);
+    return merged;
+  });
+  return unionById(out, incoming.map(l => isBuiltIn(l.id) ? Object.assign({}, l, { active: restoredActive(l, build) }) : l));
+}
+
+function applyRestore(mode){
+  const rp = state.restorePrompt;
+  if(!rp) return;
+  const d = rp.data;
+  const nameFrom = typeof d.settings.name === "string" ? d.settings.name.slice(0, 60) : "";
+  let next;
+  if(mode === "replace"){
+    next = {
+      lifts: backfillSeed(d.lifts.length
+        ? d.lifts.map(l => isBuiltIn(l.id) ? Object.assign({}, l, { active: restoredActive(l, rp.build) }) : l)
+        : state.lifts).lifts,
+      workouts: d.workouts, sessions: d.sessions, presets: d.presets,
+      settings: Object.assign({}, state.settings, {
+        unit: d.settings.unit === "kg" ? "kg" : "lb",
+        name: nameFrom || state.settings.name,
+        lastBackup: Date.now(), remindAfter: 0   // the file it came from is the backup
+      })
+    };
+  } else {
+    next = {
+      lifts: mergeLifts(state.lifts, d.lifts, rp.build), workouts: unionById(state.workouts, d.workouts),
+      sessions: unionById(state.sessions, d.sessions), presets: unionById(state.presets, d.presets),
+      // A phone with nothing logged yet takes the backup's units.
+      settings: Object.assign({}, state.settings, { name: state.settings.name || nameFrom,
+        unit: !state.sessions.length && d.settings.unit ? (d.settings.unit === "kg" ? "kg" : "lb") : state.settings.unit })
+    };
+  }
+  if(!commitAll(next)) return;
+  state.restorePrompt = null;
+  showToast(mode === "replace" ? "Backup restored" : "Backup merged in");
+  go("home");
+}
+function cancelRestore(){ state.restorePrompt = null; render(); }
+
+// ---------- reminder ----------
+function daysSince(ts){ return Math.floor((Date.now() - ts) / DAY_MS); }
+function agoLabel(ts){
+  const n = daysSince(ts);
+  return n <= 0 ? "today" : n === 1 ? "yesterday" : n + " days ago";
+}
+function fmtStamp(ts){
+  const d = new Date(ts);
+  return isNaN(d) ? "" : d.toLocaleDateString(undefined, { month:"short", day:"numeric", year:"numeric" });
+}
+// Gentle: wait until there's something worth protecting, then only nag every
+// couple of weeks, and only if there's been new activity since the last backup.
+function backupDue(){
+  if(!state.sessions.length) return false;
+  const now = Date.now();
+  if(state.settings.remindAfter && now < state.settings.remindAfter) return false;
+  const last = state.settings.lastBackup;
+  if(!last) return state.sessions.length >= 3;
+  if(now - last < 14 * DAY_MS) return false;
+  return state.sessions.some(s => (s.createdAt || 0) > last);
+}
+function snoozeBackup(){
+  state.settings.remindAfter = Date.now() + 7 * DAY_MS;
+  saveSettings();
+  render();
+}
+function setName(v){ state.settings.name = String(v).slice(0, 60); saveSettings(); }
+function backupBannerHTML(){
+  if(!backupDue()) return "";
+  const last = state.settings.lastBackup;
+  const msg = last
+    ? `It's been ${daysSince(last)} days since your last backup, and you've logged workouts since.`
+    : `You've logged ${state.sessions.length} workouts and haven't backed them up yet.`;
+  return `
+    <div class="tip-card">
+      <b>Back up your workouts</b>
+      <p>${msg} A backup takes a few seconds and protects your history if you lose or replace your phone.</p>
+      <button class="primary" style="margin-top:12px;" onclick="go('backup')">Back up now</button>
+      <button class="secondary" onclick="snoozeBackup()">Remind me later</button>
+    </div>`;
+}
+
+// ---------- damaged data ----------
+function damagedCopies(){
+  const out = {};
+  [K_LIFTS, K_HISTORY, K_PRESETS, K_WORKOUTS, K_SESSIONS, K_SETTINGS, K_DRAFT].forEach(key => {
+    try{
+      const raw = localStorage.getItem(damagedKey(key));
+      if(raw !== null) out[key] = raw;
+    }catch(e){}
+  });
+  return out;
+}
+function damagedBannerHTML(){
+  if(!Object.keys(damagedCopies()).length && !lockedKeys.size) return "";
+  return `<div class="tip-card">
+      <b>Some saved data couldn't be read</b>
+      <p>A copy was kept. Save it to a file so it can be recovered.</p>
+      <button class="secondary" onclick="saveDamaged()">Save the damaged data</button>
+    </div>`;
+}
+async function saveDamaged(){
+  const copies = damagedCopies();
+  lockedKeys.forEach(key => { try{ copies[key + " (current)"] = localStorage.getItem(key); }catch(e){} });
+  const text = JSON.stringify(copies);
+  const res = await shareFile("iron-log-damaged-" + todayStr() + ".txt", text, "text/plain");
+  if(res === "cancelled") return;
+  if(res === "shared" || (res === "downloaded" && confirm("Did the file save to your phone?"))){
+    [K_LIFTS, K_HISTORY, K_PRESETS, K_WORKOUTS, K_SESSIONS, K_SETTINGS, K_DRAFT].forEach(key => {
+      try{ localStorage.removeItem(damagedKey(key)); }catch(e){}
+    });
+    lockedKeys.clear();
+    render();
+  } else {
+    state.textSheet = { title: "Copy this and keep it somewhere safe", text };
+    render();
+  }
+}
+
+// ---------- another open copy ----------
+// A browser tab and the home-screen app can share storage. Re-read it when the
+// other one writes, or when this one comes back into view.
+function resync(){
+  if(writeFailed) return;   // memory holds something storage doesn't
+  const sig = () => JSON.stringify([state.lifts, state.presets, state.workouts, state.sessions, state.settings, state.draft]);
+  const before = sig(), draftBefore = JSON.stringify(state.draft);
+  state.lifts = loadLifts();
+  state.history = loadHistory();
+  state.presets = loadPresets();
+  state.workouts = loadWorkouts();
+  state.sessions = loadSessions();
+  state.settings = loadSettings();
+  state.draft = loadDraft();
+  if(sig() === before) return;
+  if(JSON.stringify(state.draft) !== draftBefore && state.page === "session"){
+    // Set rows are addressed by position, so redraw even if an input has focus.
+    state.swapPrompt = null;
+    if(!state.draft){ go("home"); showToast("That workout was closed in another window"); }
+    else render();
+    return;
+  }
+  if(state.page === "edit" || state.page === "presetEdit") return;
+  const a = typeof document !== "undefined" && document.activeElement;
+  if(a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return;
+  render();
+}
+
+// ---------- pages ----------
+function renderBackup(){
+  const lb = state.settings.lastBackup;
+  const status = lb ? `Last backup: ${esc(fmtStamp(lb))} (${esc(agoLabel(lb))})` : "You haven't backed up yet.";
+  const opt = (v, label) => `<option value="${v}" ${state.shareRange === v ? "selected" : ""}>${label}</option>`;
+  return `
+  ${topbar("Back Up & Share", "home")}
+  <main>
+    <p class="small-note" style="margin:0 0 16px;">${status}</p>
+
+    <label>Back up to a file</label>
+    <p class="small-note" style="margin:0 0 8px;">Saves your workouts, history and lifts to a file you can keep: in your Files app, emailed to yourself, or in a cloud drive. If you ever lose or replace your phone, restore from it below.</p>
+    <button class="primary" style="margin-top:8px;" onclick="exportBackup()">Back Up Now</button>
+
+    <div class="divider"></div>
+    <label>Share my log</label>
+    <p class="small-note" style="margin:0 0 8px;">Sends a readable summary of your workouts through your phone's share sheet (text message, email, and so on). Handy for sending your trainer an update.</p>
+    <select onchange="state.shareRange=this.value">
+      ${opt("7", "Last 7 days")}${opt("30", "Last 30 days")}${opt("all", "All time")}
+    </select>
+    <button class="primary" style="margin-top:12px;" onclick="shareLog()">Share Log</button>
+
+    <div class="divider"></div>
+    <label>Restore from a backup</label>
+    <p class="small-note" style="margin:0 0 10px;">Choose a backup file made by this app. You'll be asked whether to merge it with what's on this phone or replace it.</p>
+    <input type="file" accept=".txt,.json,text/plain,application/json" onchange="restoreFromFile(this)">
+  </main>`;
+}
+function renderTextSheet(){
+  const t = state.textSheet;
+  if(!t) return "";
+  return `<div class="modal-backdrop" onclick="if(event.target===this) closeTextSheet()">
+    <div class="modal-sheet">
+      <h3>${esc(t.title)}</h3>
+      <textarea id="share-text" class="share-text" readonly>${esc(t.text)}</textarea>
+      <button class="primary" onclick="copyTextSheet()">Copy</button>
+      <button class="modal-close" onclick="closeTextSheet()">Close</button>
+    </div>
+  </div>`;
+}
+function renderRestorePrompt(){
+  const rp = state.restorePrompt;
+  if(!rp) return "";
+  const d = rp.data;
+  const when = rp.exportedAt ? fmtStamp(rp.exportedAt) : "";
+  return `<div class="modal-backdrop" onclick="if(event.target===this) cancelRestore()">
+    <div class="modal-sheet">
+      <h3>Restore this backup?</h3>
+      <p>${when ? "Made " + esc(when) + ". " : ""}It has ${d.sessions.length} logged workout${d.sessions.length === 1 ? "" : "s"} and ${d.workouts.length} saved workout${d.workouts.length === 1 ? "" : "s"}.</p>
+      <p>This phone currently has ${state.sessions.length} logged and ${state.workouts.length} saved.</p>
+      <button class="primary" onclick="applyRestore('merge')">Merge with this phone</button>
+      <button class="secondary danger" onclick="applyRestore('replace')">Replace everything on this phone</button>
+      <button class="modal-close" onclick="cancelRestore()">Cancel</button>
+    </div>
+  </div>`;
+}
+
+// ---------- MAIN RENDER ----------
+function render(){
+  if(CLIENT_MODE && TRAINER_ONLY_PAGES.includes(state.page)) state.page = "home";
+  let body = "";
+  if(state.page === "home") body = renderHome();
+  else if(state.page === "today") body = renderToday();
+  else if(state.page === "session") body = renderSession();
+  else if(state.page === "workouts") body = renderWorkouts();
+  else if(state.page === "workoutEdit") body = renderWorkoutEdit();
+  else if(state.page === "picker") body = renderPicker();
+  else if(state.page === "history") body = renderHistory();
+  else if(state.page === "liftHistory") body = renderLiftHistory();
+  else if(state.page === "settings") body = renderSettings();
+  else if(state.page === "backup") body = renderBackup();
+  else if(state.page === "generate") body = renderGenerate();
+  else if(state.page === "stations") body = renderStations();
+  else if(state.page === "search") body = renderSearch();
+  else if(state.page === "edit") body = renderEdit();
+  else if(state.page === "presets") body = renderPresets();
+  else if(state.page === "presetEdit") body = renderPresetEdit();
+  else if(state.page === "data") body = renderData();
+  body += renderModal();
+  body += renderSwapPrompt();
+  body += renderTextSheet();
+  body += renderRestorePrompt();
+  body += renderImportPrompt();
+  body += renderBackupConfirm();
+  if(state.toast) body += `<div class="toast">${esc(state.toast)}</div>`;
+  document.getElementById("app").innerHTML = body;
+  syncHistory();
+}
+
+if(window.addEventListener){
+  window.addEventListener("storage", resync);
+  window.addEventListener("pageshow", e => { if(e.persisted) resync(); });
+  document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") resync(); });
+}
+// Lets the app open without signal. Only works from a web address.
+try{
+  if("serviceWorker" in navigator && /^https?:$/.test(location.protocol))
+    navigator.serviceWorker.register("./sw.js", { updateViaCache:"none" }).catch(() => {});
+}catch(e){}
+try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}
+
+render();
+if(BACKFILLED_COUNT > 0){
+  setTimeout(()=> showToast(`Added ${BACKFILLED_COUNT} new lift(s) to your library`), 300);
+}
+</script>
+</body>
+</html>
+<!--iron-log-app-end-->

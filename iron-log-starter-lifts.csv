@@ -84,7 +84,7 @@ clamshell,Clamshell,"Lying on the side with knees bent, open the top knee agains
 standing-calf-raise,Standing Calf Raise,"Standing on a raised platform, rise onto the toes and lower with control.",strength,isolated,0,machine,0,0,0,0,0,0,0,0,0,0,1,0,0
 seated-calf-raise,Seated Calf Raise,"Seated machine with weight on the knees, raise the heels by extending the ankles.",strength,isolated,0,machine,0,0,0,0,0,0,0,0,0,0,1,0,0
 donkey-calf-raise,Donkey Calf Raise,"Hinged forward at the hips, raise the heels using a machine or partner load on the hips.",strength,isolated,0,machine,0,0,0,0,0,0,0,0,0,0,1,0,0
-single-leg-calf-raise,Single-Leg Calf Raise,"Standing on one foot, often on a step, raise and lower the heel through a full range.",stability,isolated,1,bodyweight,0,0,0,0,0,0,0,0,0,0,1,0,1
+single-leg-calf-raise,Single-Leg Calf Raise,"Standing on one foot, often on a step, raise and lower the heel through a full range.",strength|stability,isolated,1,bodyweight,0,0,0,0,0,0,0,0,0,0,1,0,1
 lateral-shuffle,Lateral Shuffle,"Stay low and shuffle sideways between two points, staying light on the feet.",agility,compound,0,bodyweight,0,0,0,0,0,0,0,2,0,2,0,1,1
 box-jump,Box Jump,"Explosively jump from the ground onto a raised box, landing softly.",agility|strength,compound,0,other,0,0,0,0,0,0,0,1,0,2,2,1,1
 jump-rope,Jump Rope,"Continuous rope jumping for footwork, timing, and calf/cardio endurance.",agility|cardio,compound,0,other,0,0,0,0,0,0,2,0,0,0,1,1,1
