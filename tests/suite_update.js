@@ -441,3 +441,22 @@ test("ordinary sets are stored without a row, and a junk row is dropped", async 
   type(w, qa(w, ".set-grid input[inputmode=numeric]")[0], "10"); w.finishSession();
   eq(state(w).sessions.at(-1).entries[0].sets, [{weight:60, reps:10}]);
 });
+
+test("a swap or an added set keeps the skipped warm-up row", async () => {
+  const w = await open();
+  setFill(w, { first:2 });
+  history(w, "deadlift", "2026-01-01", "45x10 100x10 90x5");
+  const reps = i => qa(w, ".set-grid input[inputmode=numeric]")[i];
+  const load = i => qa(w, ".set-grid input[inputmode=decimal]")[i];
+  freestyle(w, ["deadlift"]);
+  type(w, reps(1), "10"); type(w, load(2), "90"); type(w, reps(2), "5");
+  w.startSwap(0); w.pickLift("back-squat");
+  w.finishSession();
+  eq(state(w).sessions.at(-1).entries[0].sets, [{weight:110, reps:10, row:1}, {weight:90, reps:5, row:2}]);
+  freestyle(w, ["deadlift"]);
+  eq(weights(w), ["", "120", ""]);
+  w.removeSet(0, 0); w.addSet(0);
+  for(let i = 0; i < 3; i++) type(w, reps(i), "10");
+  w.finishSession();
+  eq(state(w).sessions.at(-1).entries[0].sets.map(x => x.row), [1, 2, 3]);
+});

@@ -2599,7 +2599,11 @@ function selectSug(el){
   if(el.classList.contains("sug")) setTimeout(() => el.select(), 0);
 }
 function addSet(ei){
-  state.draft.entries[ei].sets.push({weight:"", reps:""});
+  const sets = state.draft.entries[ei].sets, n = sets.length;
+  const set = {weight:"", reps:""};
+  const row = n ? rowOf(sets[n - 1], n - 1) + 1 : 0;
+  if(row !== n) set.row = row;
+  sets.push(set);
   persistDraft(); render();
 }
 function removeSet(ei, si){
@@ -2829,7 +2833,8 @@ function applySwap(ei, liftId, updateSaved){
       state.workouts = next;
     } else updateSaved = false;
   }
-  const done = e.sets.filter(hasData);
+  // Each keeps its row: dropping an empty warm-up row mustn't promote the next set.
+  const done = e.sets.map((s, i) => Object.assign({}, s, { row: rowOf(s, i) })).filter(hasData);
   // Editing a past workout is a correction, so there the sets move with the swap.
   if(done.length && !state.draft.editingSessionId){
     const added = {
