@@ -1,0 +1,142 @@
+id,name,description,tags,movement_type,single_side,equipment,chest,back,shoulders,biceps,triceps,forearms,abs,quads,hamstrings,glutes,calves,support,active
+barbell-bench-press,Barbell Bench Press,"Lie on a flat bench, lower the bar to mid-chest, press up to lockout.",strength,compound,0,barbell,1,0,2,0,2,0,0,0,0,0,0,0,1
+incline-barbell-bench-press,Incline Barbell Bench Press,"Bench set to ~30-45 degrees, lower bar to upper chest, press up.",strength,compound,0,barbell,1,0,2,0,2,0,0,0,0,0,0,0,1
+decline-barbell-bench-press,Decline Barbell Bench Press,"Bench declined, lower bar to lower chest, press to lockout.",strength,compound,0,barbell,1,0,0,0,2,0,0,0,0,0,0,0,1
+dumbbell-bench-press,Dumbbell Bench Press,"Press two dumbbells from chest level to full extension, lying on a flat bench.",strength,compound,1,dumbbell,1,0,2,0,2,0,0,0,0,0,0,1,1
+incline-dumbbell-press,Incline Dumbbell Press,Press dumbbells from shoulder level to overhead on an inclined bench.,strength,compound,1,dumbbell,1,0,2,0,2,0,0,0,0,0,0,1,1
+dumbbell-flye,Dumbbell Flye,"Lying on a flat bench, sweep dumbbells out and up in an arc with slightly bent elbows.",strength,isolated,1,dumbbell,1,0,0,0,0,0,0,0,0,0,0,1,1
+incline-dumbbell-flye,Incline Dumbbell Flye,"Same arcing motion as a flat flye, performed on an inclined bench to target upper chest.",strength,isolated,1,dumbbell,1,0,0,0,0,0,0,0,0,0,0,1,1
+cable-crossover,Cable Crossover,"Standing between two cable towers, pull handles down and together in front of the body.",strength,isolated,1,cable,1,0,2,0,0,0,0,0,0,0,0,1,0
+push-up,Push-Up,"Bodyweight press from a plank position, lowering the chest to the floor and pushing back up.",strength,compound,0,bodyweight,1,0,2,0,2,0,2,0,0,0,0,1,1
+chest-dip,Chest Dip,"On parallel bars, lean forward and lower the body, driving mainly through the chest.",strength,compound,0,bodyweight,1,0,2,0,2,0,0,0,0,0,0,1,1
+machine-chest-press,Machine Chest Press,"Seated machine press, pushing handles forward from chest level to full extension.",strength,compound,0,machine,1,0,2,0,2,0,0,0,0,0,0,0,0
+pec-deck,Pec Deck,"Seated machine, bring padded arms together in front of the chest in a hugging motion.",strength,isolated,0,machine,1,0,0,0,0,0,0,0,0,0,0,0,0
+deadlift,Deadlift,"Hinge at the hips to lift a loaded barbell from the floor to standing, keeping the back flat.",strength,compound,0,barbell,0,1,0,0,0,2,0,0,1,2,0,1,1
+sumo-deadlift,Sumo Deadlift,Wide-stance deadlift variation that shifts more load to the hips and inner thighs.,strength,compound,0,barbell,0,2,0,0,0,2,0,0,1,1,0,1,1
+barbell-row,Barbell Row,"Hinged over, row a loaded barbell to the lower chest/upper abdomen, squeezing the back.",strength,compound,0,barbell,0,1,0,2,0,2,0,0,0,0,0,1,1
+pendlay-row,Pendlay Row,"Strict, dead-stop barbell row performed from the floor each rep for a strict back contraction.",strength,compound,0,barbell,0,1,0,2,0,2,0,0,0,0,0,1,1
+single-arm-dumbbell-row,Single-Arm Dumbbell Row,"One knee and hand on a bench, row a dumbbell to the hip with the free arm.",strength,compound,1,dumbbell,0,1,0,2,0,0,0,0,0,0,0,1,1
+pull-up,Pull-Up,Hang from a bar with an overhand grip and pull the chin above the bar.,strength,compound,0,bodyweight,0,1,0,2,0,2,0,0,0,0,0,1,1
+chin-up,Chin-Up,"Underhand-grip pull-up, pulling the chin above the bar with more bicep involvement.",strength,compound,0,bodyweight,0,1,0,1,0,2,0,0,0,0,0,1,1
+lat-pulldown,Lat Pulldown,"Seated, pull a cable bar down to the upper chest, leading with the elbows.",strength,compound,0,cable,0,1,0,2,0,0,0,0,0,0,0,0,1
+seated-cable-row,Seated Cable Row,"Seated, pull a cable handle to the torso while keeping the back upright.",strength,compound,0,cable,0,1,0,2,0,2,0,0,0,0,0,0,1
+t-bar-row,T-Bar Row,"Wedge one end of a barbell in a corner or landmine attachment, straddle it, and row the loaded end to the chest.",strength,compound,0,barbell,0,1,0,2,0,0,0,0,0,0,0,1,1
+straight-arm-pulldown,Straight-Arm Pulldown,"Standing at a cable, pull a straight bar down to the thighs with arms kept straight.",strength,isolated,0,cable,0,1,0,0,0,0,0,0,0,0,0,0,1
+face-pull,Face Pull,"Pull a rope cable attachment toward the face, elbows high, to target rear delts and upper back.",strength,isolated,0,cable,0,1,1,0,0,0,0,0,0,0,0,0,1
+rack-pull,Rack Pull,"Partial deadlift from knee height, emphasizing the upper back and lockout strength.",strength,compound,0,barbell,0,1,0,0,0,2,0,0,2,0,0,1,1
+overhead-press,Barbell Overhead Press,"Standing, press a loaded barbell from shoulder height to full overhead lockout.",strength,compound,0,barbell,0,0,1,0,2,0,2,0,0,0,0,1,1
+dumbbell-shoulder-press,Dumbbell Shoulder Press,"Press two dumbbells from shoulder height to overhead, seated or standing.",strength,compound,0,dumbbell,0,0,1,0,2,0,0,0,0,0,0,1,1
+arnold-press,Arnold Press,Dumbbell press that rotates from a palms-in start to a palms-out lockout overhead.,strength,compound,0,dumbbell,0,0,1,0,2,0,0,0,0,0,0,1,1
+lateral-raise,Dumbbell Lateral Raise,Raise dumbbells out to the sides until arms are roughly parallel to the floor.,strength,isolated,1,dumbbell,0,0,1,0,0,0,0,0,0,0,0,0,1
+front-raise,Dumbbell Front Raise,Raise a dumbbell or dumbbells straight out in front to shoulder height.,strength,isolated,1,dumbbell,0,0,1,0,0,0,0,0,0,0,0,0,1
+rear-delt-flye,Rear Delt Flye,"Bent-over raise of dumbbells out to the sides, targeting the rear shoulder.",strength,isolated,1,dumbbell,0,2,1,0,0,0,0,0,0,0,0,0,1
+high-pull,High Pull,"Explosively pull a barbell from the thighs up to chest height, leading with the elbows and driving through the hips.",strength,compound,0,barbell,0,1,1,0,0,2,0,0,2,0,0,1,1
+machine-shoulder-press,Machine Shoulder Press,"Seated machine press, pushing handles overhead from shoulder height.",strength,compound,0,machine,0,0,1,0,2,0,0,0,0,0,0,0,0
+cable-lateral-raise,Cable Lateral Raise,Single-arm cable raise out to the side for constant tension on the side delt.,strength,isolated,1,cable,0,0,1,0,0,0,0,0,0,0,0,0,1
+barbell-curl,Barbell Curl,"Standing, curl a barbell from thighs to shoulders, keeping elbows fixed.",strength,isolated,0,barbell,0,0,0,1,0,2,0,0,0,0,0,0,1
+dumbbell-curl,Dumbbell Curl,"Standing or seated, curl dumbbells from thighs to shoulders, alternating or together.",strength,isolated,1,dumbbell,0,0,0,1,0,2,0,0,0,0,0,0,1
+hammer-curl,Hammer Curl,"Dumbbell curl performed with a neutral, palms-facing-in grip throughout.",strength,isolated,1,dumbbell,0,0,0,1,0,2,0,0,0,0,0,0,1
+preacher-curl,Preacher Curl,Curl a barbell or dumbbell with arms braced on an angled pad to isolate the biceps.,strength,isolated,0,barbell,0,0,0,1,0,0,0,0,0,0,0,0,1
+concentration-curl,Concentration Curl,"Seated, brace the elbow against the inner thigh and curl a single dumbbell.",strength,isolated,1,dumbbell,0,0,0,1,0,0,0,0,0,0,0,0,1
+cable-curl,Cable Curl,"Standing at a low cable pulley, curl a bar or handle up toward the shoulders.",strength,isolated,0,cable,0,0,0,1,0,0,0,0,0,0,0,0,1
+incline-dumbbell-curl,Incline Dumbbell Curl,"Seated back on an inclined bench, curl dumbbells with the arms hanging behind the torso.",strength,isolated,1,dumbbell,0,0,0,1,0,0,0,0,0,0,0,0,1
+close-grip-bench-press,Close-Grip Bench Press,Bench press with hands shoulder-width or closer to emphasize the triceps.,strength,compound,0,barbell,2,0,2,0,1,0,0,0,0,0,0,0,1
+tricep-pushdown,Tricep Pushdown,"Standing at a high cable, push a bar or rope down to full elbow extension.",strength,isolated,0,cable,0,0,0,0,1,0,0,0,0,0,0,0,1
+overhead-tricep-extension,Overhead Tricep Extension,Extend a dumbbell or cable overhead from behind the head to full lockout.,strength,isolated,0,dumbbell,0,0,0,0,1,0,0,0,0,0,0,0,1
+skull-crusher,Skull Crusher,"Lying on a bench, lower a barbell or EZ-bar to the forehead and extend back up.",strength,isolated,0,barbell,0,0,0,0,1,0,0,0,0,0,0,0,1
+dumbbell-kickback,Dumbbell Kickback,"Hinged over, extend a dumbbell straight back until the arm is locked out.",strength,isolated,1,dumbbell,0,0,0,0,1,0,0,0,0,0,0,0,1
+tricep-dip,Tricep Dip,Bench or bar dip performed upright to emphasize the triceps over the chest.,strength,compound,0,bodyweight,2,0,2,0,1,0,0,0,0,0,0,1,1
+diamond-push-up,Diamond Push-Up,Push-up with hands close together forming a diamond shape to bias the triceps.,strength,compound,0,bodyweight,2,0,2,0,1,0,0,0,0,0,0,1,1
+wrist-curl,Wrist Curl,"Seated, forearms on thighs or a bench, curl a barbell up using only the wrists.",strength,isolated,0,barbell,0,0,0,0,0,1,0,0,0,0,0,0,1
+reverse-wrist-curl,Reverse Wrist Curl,"Same setup as a wrist curl, performed with palms facing down to hit the extensors.",strength,isolated,0,barbell,0,0,0,0,0,1,0,0,0,0,0,0,1
+farmers-carry,Farmer's Carry,Walk for distance or time while holding a heavy dumbbell or kettlebell in each hand.,stability|strength,compound,0,dumbbell,0,2,0,0,0,1,2,0,0,0,0,1,1
+reverse-curl,Reverse Curl,Barbell curl performed with an overhand grip to target the forearms and brachialis.,strength,isolated,0,barbell,0,0,0,2,0,1,0,0,0,0,0,0,1
+plank,Plank,"Hold a straight-body position on forearms and toes, bracing the core.",stability|strength,isolated,0,bodyweight,0,2,0,0,0,0,1,0,0,0,0,1,1
+hanging-leg-raise,Hanging Leg Raise,"Hang from a bar and raise the legs to hip height or higher, controlling the descent.",strength,isolated,0,bodyweight,0,0,0,0,0,2,1,0,0,0,0,1,1
+cable-crunch,Cable Crunch,"Kneeling at a high cable, crunch down by flexing the spine against resistance.",strength,isolated,0,cable,0,0,0,0,0,0,1,0,0,0,0,0,1
+ab-wheel-rollout,Ab Wheel Rollout,"Kneeling, roll a wheel forward and back while keeping the core braced.",stability|strength,compound,0,other,0,2,2,0,0,0,1,0,0,0,0,1,1
+russian-twist,Russian Twist,"Seated, lean back slightly and rotate the torso side to side, optionally holding weight.",strength,isolated,0,bodyweight,0,0,0,0,0,0,1,0,0,0,0,0,1
+sit-up,Sit-Up,"Lying on the back, curl the torso up to a seated position and lower back down.",strength,isolated,0,bodyweight,0,0,0,0,0,0,1,0,0,0,0,0,1
+bicycle-crunch,Bicycle Crunch,"Lying on the back, alternate bringing opposite elbow to knee in a pedaling motion.",strength,isolated,0,bodyweight,0,0,0,0,0,0,1,0,0,0,0,0,1
+mountain-climber,Mountain Climber,"From a plank, drive knees alternately toward the chest at pace.",agility|cardio,compound,0,bodyweight,0,0,2,0,0,0,1,2,0,0,0,1,1
+leg-raise,Lying Leg Raise,"Lying flat, raise straight legs to vertical and lower with control.",strength,isolated,0,bodyweight,0,0,0,0,0,0,1,2,0,0,0,0,1
+back-squat,Barbell Back Squat,"Bar on the upper back, squat down until thighs are at least parallel, then stand.",strength,compound,0,barbell,0,0,0,0,0,0,0,1,2,2,0,1,1
+front-squat,Barbell Front Squat,"Bar racked on the front shoulders, squat down keeping the torso upright.",strength,compound,0,barbell,0,0,0,0,0,0,2,1,0,2,0,1,1
+leg-press,Leg Press,"Seated on a sled machine, press a loaded platform away using the legs.",strength,compound,0,machine,0,0,0,0,0,0,0,1,2,2,0,0,0
+leg-extension,Leg Extension,"Seated machine, extend the knees to lift a padded lever, isolating the quads.",strength,isolated,0,machine,0,0,0,0,0,0,0,1,0,0,0,0,0
+walking-lunge,Walking Lunge,"Step forward into a lunge, alternating legs while moving across the floor.",strength,compound,1,dumbbell,0,0,0,0,0,0,0,1,2,2,0,1,1
+bulgarian-split-squat,Bulgarian Split Squat,"Rear foot elevated on a bench, squat down on the front leg.",strength,compound,1,dumbbell,0,0,0,0,0,0,0,1,0,2,0,1,1
+goblet-squat,Goblet Squat,Hold a dumbbell or kettlebell at the chest and squat down between the legs.,strength,compound,0,dumbbell,0,0,0,0,0,0,0,1,0,2,0,1,1
+step-up,Step-Up,"Step up onto a bench or box leading with one leg, then step back down.",strength,compound,1,dumbbell,0,0,0,0,0,0,0,1,0,2,0,1,1
+hack-squat,Hack Squat,"Machine squat performed on an angled sled, targeting the quads with back support.",strength,compound,0,machine,0,0,0,0,0,0,0,1,0,2,0,0,0
+romanian-deadlift,Romanian Deadlift,"Hinge at the hips with a slight knee bend, lowering a barbell along the legs.",strength,compound,0,barbell,0,2,0,0,0,0,0,0,1,2,0,1,1
+lying-leg-curl,Lying Leg Curl,"Lying face down on a machine, curl the heels toward the glutes against resistance.",strength,isolated,0,machine,0,0,0,0,0,0,0,0,1,0,0,0,0
+seated-leg-curl,Seated Leg Curl,"Seated machine, curl the lower legs down and back against a padded lever.",strength,isolated,0,machine,0,0,0,0,0,0,0,0,1,0,0,0,0
+good-morning,Good Morning,"Bar on the back, hinge forward at the hips keeping legs mostly straight, then return.",strength,compound,0,barbell,0,2,0,0,0,0,0,0,1,2,0,1,1
+kettlebell-swing,Kettlebell Swing,Hip-hinge swing of a kettlebell from between the legs to chest height using hip drive.,agility|strength|cardio,compound,0,kettlebell,0,2,0,0,0,0,2,0,1,1,0,1,1
+glute-ham-raise,Glute-Ham Raise,"Anchored at the ankles, lower the torso forward and curl back up using the hamstrings.",strength,compound,0,other,0,0,0,0,0,0,0,0,1,2,0,1,0
+single-leg-rdl,Single-Leg Romanian Deadlift,"Balance on one leg and hinge forward, lowering a dumbbell while the other leg extends back.",stability|strength,compound,1,dumbbell,0,0,0,0,0,0,2,0,1,2,0,1,1
+hip-thrust,Barbell Hip Thrust,"Upper back on a bench, drive the hips up under a loaded barbell.",strength,compound,0,barbell,0,0,0,0,0,0,0,0,2,1,0,0,1
+glute-bridge,Glute Bridge,"Lying on the floor, drive the hips up by squeezing the glutes, then lower.",strength,isolated,0,bodyweight,0,0,0,0,0,0,0,0,2,1,0,0,1
+cable-kickback,Cable Glute Kickback,"Ankle cuff attached to a low cable, kick the leg back and up against resistance.",strength,isolated,1,cable,0,0,0,0,0,0,0,0,2,1,0,0,1
+glute-bridge-machine,Machine Glute Bridge,Seated/lying machine variation of the hip thrust with fixed range of motion.,strength,isolated,0,machine,0,0,0,0,0,0,0,0,2,1,0,0,0
+clamshell,Clamshell,"Lying on the side with knees bent, open the top knee against a band for glute activation.",stability|mobility,isolated,1,band,0,0,0,0,0,0,0,0,0,1,0,0,1
+standing-calf-raise,Standing Calf Raise,"Standing on a raised platform, rise onto the toes and lower with control.",strength,isolated,0,machine,0,0,0,0,0,0,0,0,0,0,1,0,0
+seated-calf-raise,Seated Calf Raise,"Seated machine with weight on the knees, raise the heels by extending the ankles.",strength,isolated,0,machine,0,0,0,0,0,0,0,0,0,0,1,0,0
+donkey-calf-raise,Donkey Calf Raise,"Hinged forward at the hips, raise the heels using a machine or partner load on the hips.",strength,isolated,0,machine,0,0,0,0,0,0,0,0,0,0,1,0,0
+single-leg-calf-raise,Single-Leg Calf Raise,"Standing on one foot, often on a step, raise and lower the heel through a full range.",stability,isolated,1,bodyweight,0,0,0,0,0,0,0,0,0,0,1,0,1
+lateral-shuffle,Lateral Shuffle,"Stay low and shuffle sideways between two points, staying light on the feet.",agility,compound,0,bodyweight,0,0,0,0,0,0,0,2,0,2,0,1,1
+box-jump,Box Jump,"Explosively jump from the ground onto a raised box, landing softly.",agility|strength,compound,0,other,0,0,0,0,0,0,0,1,0,2,2,1,1
+jump-rope,Jump Rope,"Continuous rope jumping for footwork, timing, and calf/cardio endurance.",agility|cardio,compound,0,other,0,0,0,0,0,0,2,0,0,0,1,1,1
+ladder-drills,Agility Ladder Drills,"Quick, patterned footwork through a flat agility ladder on the ground.",agility,compound,0,other,0,0,0,0,0,0,0,2,0,0,2,1,1
+cone-drills,Cone Drills,Sprint and change direction sharply around a set of cones.,agility,compound,0,other,0,0,0,0,0,0,0,1,2,2,0,1,1
+broad-jump,Broad Jump,"Jump forward for maximum horizontal distance from a standing start, landing under control.",agility|strength,compound,0,bodyweight,0,0,0,0,0,0,0,1,2,2,0,1,1
+icky-shuffle,Icky Shuffle (Ladder),"Two-foot-in, one-foot-out ladder pattern for fast, coordinated footwork.",agility,compound,0,other,0,0,0,0,0,0,0,2,0,0,2,1,1
+burpee,Burpee,"Drop to a push-up, kick back to plank, then jump up explosively - full-body conditioning.",agility|strength|cardio,compound,0,bodyweight,1,0,2,0,0,0,2,1,0,0,0,1,1
+clean-and-press,Clean and Press,"Pull a barbell from the floor to the shoulders, then press it overhead.",strength|agility,compound,0,barbell,0,1,1,0,2,0,0,2,0,0,0,1,1
+thruster,Thruster,Front squat that flows directly into an overhead press as you stand.,strength,compound,0,barbell,0,0,1,0,2,0,0,1,0,2,0,1,1
+power-snatch,Power Snatch,Explosively pull a barbell from the floor to overhead in one continuous motion.,strength|agility,compound,0,barbell,0,1,1,0,0,0,0,2,2,0,0,1,1
+turkish-get-up,Turkish Get-Up,"From lying down to standing while holding a weight locked out overhead, step by step.",stability|strength,compound,1,kettlebell,0,0,1,0,0,0,1,2,0,2,0,1,1
+zercher-squat,Zercher Squat,"Cradle a barbell in the crooks of the elbows and squat down, keeping the torso upright.",strength|stability,compound,0,barbell,0,2,0,0,0,0,2,1,0,2,0,1,1
+landmine-press,Landmine Press,"Press one end of a barbell, wedged in a corner or landmine attachment, up and away from the shoulder.",strength,compound,1,barbell,0,0,1,0,2,0,2,0,0,0,0,1,1
+chest-supported-row,Chest-Supported Row,"Lying face-down on an inclined bench, row dumbbells up toward the hips, keeping the chest pinned to the pad.",strength,compound,0,dumbbell,0,1,0,2,0,0,0,0,0,0,0,0,1
+zottman-curl,Zottman Curl,"Curl a dumbbell with palms up, then rotate the wrists and lower it with palms facing down.",strength,isolated,1,dumbbell,0,0,0,1,0,2,0,0,0,0,0,0,1
+barbell-shrug,Barbell Shrug,"Holding a loaded barbell at arm's length, elevate the shoulders straight up and lower with control.",strength,isolated,0,barbell,0,1,0,0,0,2,0,0,0,0,0,0,1
+lateral-lunge,Lateral Lunge,"Step out to the side and sit back into that hip while the other leg stays straight, then push back to center.",strength,compound,1,dumbbell,0,0,0,0,0,0,0,1,2,2,0,1,1
+nordic-hamstring-curl,Nordic Hamstring Curl,"Kneeling with the ankles anchored, lower the torso forward as slowly as possible using the hamstrings, then push back up.",strength,compound,0,bodyweight,0,0,0,0,0,0,0,0,1,2,0,1,1
+lopsided-deadlift,Lopsided Deadlift,"Hold one end of a barbell with weight loaded only on the far end, and deadlift it up while resisting the pull to one side.",stability|strength,compound,1,barbell,0,2,0,0,0,2,2,2,1,2,0,1,1
+single-leg-glute-bridge,Single-Leg Glute Bridge,"Bridge the hips up using one leg at a time, keeping the resting leg extended in the air.",stability|strength,isolated,1,bodyweight,0,0,0,0,0,0,2,0,2,1,0,1,1
+pallof-press,Pallof Press,"Standing sideways to a low cable, press the handle straight out from the chest and resist the pull rotating your torso.",stability,isolated,1,cable,0,0,0,0,0,0,1,0,0,0,0,1,1
+bird-dog,Bird Dog,"From all fours, extend the opposite arm and leg at the same time while keeping the spine neutral, then switch sides.",stability|mobility,isolated,1,bodyweight,0,2,0,0,0,0,1,0,0,2,0,1,1
+side-plank,Side Plank,"Balance on one forearm and the side of one foot, keeping the body in a straight line with the hips lifted.",stability,isolated,1,bodyweight,0,0,2,0,0,0,1,0,0,0,0,1,1
+suitcase-carry,Suitcase Carry,"Walk for distance or time holding a single heavy dumbbell or kettlebell at your side, resisting the urge to lean.",stability|strength,compound,1,dumbbell,0,2,0,0,0,2,1,0,0,0,0,1,1
+single-arm-overhead-carry,Single-Arm Overhead Carry,Walk for distance or time holding a dumbbell or kettlebell locked out overhead on one side.,stability|strength,compound,1,dumbbell,0,0,1,0,0,2,2,0,0,0,0,1,1
+copenhagen-plank,Copenhagen Plank,"Side plank with the top leg resting on a bench, targeting the inner-thigh and hip stabilizers of the bottom leg.",stability|mobility,isolated,1,other,0,0,0,0,0,0,1,2,2,0,0,1,1
+single-leg-step-down,Single-Leg Step-Down,"Standing on a bench or box on one leg, slowly lower the other foot to tap the floor and drive back up.",stability|strength,compound,1,bodyweight,0,0,0,0,0,0,0,1,0,2,0,1,1
+kettlebell-windmill,Kettlebell Windmill,"Press a kettlebell overhead, then hinge sideways at the hips toward the opposite foot while keeping the arm locked out.",stability|mobility,compound,1,kettlebell,0,0,2,0,0,0,1,0,2,0,0,1,1
+renegade-row,Renegade Row,"From a push-up position with hands on dumbbells, row one dumbbell to the hip while balancing on the other arm, alternating sides.",stability|strength,compound,1,dumbbell,2,1,0,2,0,0,2,0,0,0,0,1,1
+landmine-rotation,Landmine Rotation,"Hold the loaded end of a barbell, anchored in a corner or landmine attachment, at chest height and rotate it side to side using the core.",stability|mobility,isolated,0,barbell,0,0,2,0,0,0,1,0,0,0,0,1,1
+worlds-greatest-stretch,World's Greatest Stretch,"From a deep lunge, drop the back knee down and rotate the torso open toward the front leg, reaching an arm to the ceiling.",mobility,isolated,1,bodyweight,0,2,0,0,0,0,2,1,2,0,0,1,1
+cat-cow,Cat-Cow,"On hands and knees, alternate arching the spine up toward the ceiling and dropping it down, moving through the whole back.",mobility,isolated,0,bodyweight,0,1,0,0,0,0,2,0,0,0,0,0,1
+thoracic-rotation,Thoracic Rotation (Open Book),"Lying on your side with knees bent, rotate the top arm and chest open toward the floor behind you, following it with your eyes.",mobility,isolated,1,bodyweight,0,1,2,0,0,0,0,0,0,0,0,0,1
+hip-90-90-switch,90/90 Hip Switch,"Seated with both legs bent at 90 degrees, rotate the knees from one side to the other, keeping the torso tall.",mobility,isolated,1,bodyweight,0,0,0,0,0,0,0,0,2,1,0,0,1
+deep-squat-hold,Deep Squat Hold,"Sink into the bottom of a bodyweight squat and hold, using the elbows to gently press the knees out.",mobility|stability,isolated,0,bodyweight,0,0,0,0,0,0,0,1,0,2,2,1,1
+shoulder-dislocates,Shoulder Dislocates,"Holding a band or pole with a wide grip, raise it overhead and behind the body, then return to the front.",mobility,isolated,0,band,0,2,1,0,0,0,0,0,0,0,0,0,1
+hip-cars,Hip CARs,"Standing and holding support, lift one knee up and slowly circle it through the full range of the hip joint.",mobility,isolated,1,bodyweight,0,0,0,0,0,0,0,2,2,1,0,1,1
+ankle-mobility-drill,Ankle Mobility Drill,"In a half-kneeling position, drive the front knee forward over the toes without the heel lifting, loosening the ankle.",mobility,isolated,1,bodyweight,0,0,0,0,0,0,0,2,0,0,1,0,1
+walking-knee-hug,Walking Knee Hug,"Walking forward, pull one knee up toward the chest with both hands, then step through and repeat on the other side.",mobility,isolated,1,bodyweight,0,0,0,0,0,0,0,0,2,1,0,0,1
+scorpion-stretch,Scorpion Stretch,"Lying face down with arms out, lift one leg and rotate it across the body toward the opposite hand.",mobility,isolated,1,bodyweight,0,1,0,0,0,0,2,0,0,2,0,1,1
+band-pull-apart,Band Pull-Apart,"Holding a resistance band with arms extended in front, pull it apart by squeezing the shoulder blades together.",mobility,isolated,0,band,0,2,1,0,0,0,0,0,0,0,0,0,1
+wall-slides,Wall Slides,"Back against a wall with arms in a goalpost position, slide them overhead while keeping contact with the wall.",mobility,isolated,0,bodyweight,0,2,1,0,0,0,0,0,0,0,0,0,1
+cossack-squat,Cossack Squat,"From a wide stance, shift the weight into one bent leg while the other stays straight, then push back to center.",mobility|strength,compound,1,bodyweight,0,0,0,0,0,0,0,1,2,2,0,1,1
+jumping-jacks,Jumping Jacks,"Jump the feet out while raising the arms overhead, then jump back to a standing start, repeating at pace.",cardio,compound,0,bodyweight,0,0,2,0,0,0,0,1,0,0,0,1,1
+high-knees,High Knees,"Run in place, driving the knees up toward the chest as quickly as possible.",cardio,compound,0,bodyweight,0,0,0,0,0,0,2,1,0,0,0,1,1
+butt-kickers,Butt Kickers,"Jog in place, kicking the heels back to touch the glutes with each stride.",cardio,compound,0,bodyweight,0,0,0,0,0,0,0,2,1,0,0,0,1
+shadow-boxing,Shadow Boxing,"Throw continuous punch combinations against an imaginary opponent, staying light on the feet.",cardio,compound,0,bodyweight,0,0,1,0,2,0,2,0,0,0,0,1,1
+stair-sprints,Stair Sprints,"Sprint up a flight of stairs at speed, then walk down to recover and repeat.",cardio|agility,compound,0,other,0,0,0,0,0,0,0,1,2,0,2,1,1
+jump-rope-double-unders,Jump Rope Double-Unders,"Jump rope with the rope passing under the feet twice per jump, requiring faster wrist speed and a higher hop.",cardio|agility,compound,0,other,0,0,0,0,0,0,2,2,0,0,1,1,1
+jump-squat,Jump Squat,"Squat down and explode upward into a jump, landing softly back into the squat.",cardio|strength,compound,0,bodyweight,0,0,0,0,0,0,0,1,0,2,2,1,1
+bear-crawl,Bear Crawl,"On hands and feet with hips low, crawl forward moving opposite hand and foot together.",cardio|stability,compound,0,bodyweight,0,0,2,0,0,0,1,2,0,0,0,1,1
+kettlebell-snatch,Kettlebell Snatch,"In one motion, pull a kettlebell from between the legs to locked out overhead, punching the hand through at the top.",cardio|strength,compound,1,kettlebell,0,0,2,0,0,0,0,0,1,2,0,1,1
+sprawl,Sprawl,"From standing, drop the hips down and kick the feet back into a plank, then hop the feet back in and stand tall.",cardio|agility,compound,0,bodyweight,2,0,0,0,0,0,2,1,0,0,0,1,1
+jumping-lunge,Jumping Lunge,"From a lunge position, jump and switch legs in the air, landing in a lunge on the opposite side.",cardio|agility,compound,1,bodyweight,0,0,0,0,0,0,0,1,2,2,0,1,1
