@@ -8,9 +8,13 @@ exercise name above its two columns (weight, reps or seconds). Every other row
 is a date (month/day) and those pairs, one first set per exercise.
 
 Load the result in the app with Back Up & Share > Restore > MERGE, not Replace.
-Importing the same sheet again adds only the rows that are new.
+Importing again adds only new dates. It never changes a date already loaded, so
+fix mistakes in the sheet before the first load.
+
+--backup takes a backup saved from the app, so that exercises and workouts you
+already have are used instead of being added a second time.
 """
-import argparse, csv, datetime, json, pathlib, re, sys
+import argparse, csv, datetime, json, math, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Sheet wording that differs from the app's names.
@@ -50,11 +54,16 @@ def own_lift(name):
 
 
 def number(text, where, problems):
-    text = text.strip().replace(",", ".")
+    text = text.strip()
+    if re.fullmatch(r"\d{1,3}(,\d{3})+(\.\d+)?", text):
+        text = text.replace(",", "")    # 1,080 is a thousand and eighty
+    text = text.replace(",", ".")
     if not text:
         return None
     try:
         value = float(text)
+        if not math.isfinite(value):
+            raise ValueError
     except ValueError:
         problems.append(f"{where}: \"{text}\" is not a number, left out")
         return None
@@ -62,7 +71,7 @@ def number(text, where, problems):
 
 
 def read_sheet(path):
-    """Returns (workout name, [(exercise, column)], [(row number, month, day, cells)])."""
+    """Returns (workout name, [(exercise, column)], [(row number, month, day, cells)], unread)."""
     with open(path, encoding="utf-8-sig", errors="replace", newline="") as f:
         rows = list(csv.reader(f))
     if not rows:
@@ -70,36 +79,52 @@ def read_sheet(path):
     head = rows[0]
     title = " ".join(head[0].split()).title() or pathlib.Path(path).stem
     columns = [(head[i].strip(), i) for i in range(1, len(head)) if head[i].strip()]
-    dated = []
+    read = {i for _, column in columns for i in (column, column + 1)}
+    dated, unread = [], []
     for n, cells in enumerate(rows[1:], 2):
-        if not any(c.strip() for c in cells):
+        # A date typed ahead, with nothing done yet, must not decide the years.
+        if not any(c.strip() for c in cells[1:]):
             continue
+        if any(c.strip() for i, c in enumerate(cells) if i and i not in read):
+            unread.append(n)
         m = re.fullmatch(r"\s*(\d{1,2})\s*[/\\-]\s*(\d{1,2})\s*", cells[0])
         if not m:
             sys.exit(f"{path} row {n}: \"{cells[0]}\" is not a month/day date.")
         dated.append((n, int(m.group(1)), int(m.group(2)), cells))
-    return title, columns, dated
+    return title, columns, dated, unread
 
 
 def add_years(dated, today, path):
     """Rows are in order and end in the past year, so count back from the last."""
     out, year, later = [], today.year, (today.month, today.day)
     for n, month, day, cells in reversed(dated):
-        if (month, day) > later:
+        back = (month, day) > later
+        if back:
             year -= 1
         later = (month, day)
         try:
-            out.append((n, datetime.date(year, month, day), cells))
+            date = datetime.date(year, month, day)
         except ValueError:
             sys.exit(f"{path} row {n}: {month}/{day}/{year} is not a real date.")
+        # Nearly a year between neighbours means a row is out of order.
+        if back and out and (out[-1][1] - date).days > 300:
+            sys.exit(f"{path} row {out[-1][0]}: {out[-1][1].month}/{out[-1][1].day} is earlier than "
+                     f"row {n} ({month}/{day}). Put the rows in date order.")
+        out.append((n, date, cells))
     return out[::-1]
 
 
-def convert(paths, matches=None, today=None, lifts=None):
+def convert(paths, matches=None, today=None, lifts=None, existing=None):
     today = today or datetime.date.today()
     lifts = app_lifts() if lifts is None else lifts
     by_name = {norm(l["name"]): l for l in lifts}
     matches = {norm(k): v for k, v in (matches or {}).items()}
+    existing = existing or {}
+    for l in existing.get("lifts", []):
+        for name in (l.get("name"), l.get("nick")):
+            if name:
+                by_name.setdefault(norm(name), l)
+    saved = {norm(w["name"]): w["id"] for w in existing.get("workouts", [])}
     new, sessions, workouts, problems, used = {}, [], [], [], {}
 
     def find(name):
@@ -116,12 +141,16 @@ def convert(paths, matches=None, today=None, lifts=None):
         return found
 
     for path in paths:
-        title, columns, dated = read_sheet(path)
+        title, columns, dated, unread = read_sheet(path)
         day = slug(title)
-        if any(w["id"] == "imp-" + day for w in workouts):
+        workout_id = saved.get(norm(title), "imp-" + day)
+        if unread:
+            problems.append(f"{title} rows {', '.join(map(str, unread))}: cells outside the named "
+                            "columns, left out")
+        if any(w["name"] == title for w in workouts):
             sys.exit(f"Two files are both called \"{title}\" in their first cell.")
         exercises = [(find(name), column) for name, column in columns]
-        workouts.append({"id": "imp-" + day, "name": title,
+        workouts.append({"id": workout_id, "name": title,
                          "items": [{"liftId": l["id"], "name": l["name"]} for l, _ in exercises]})
         recent, seen = {}, {}
         previous = None
@@ -153,8 +182,12 @@ def convert(paths, matches=None, today=None, lifts=None):
             suffix = "" if seen[date] == 1 else f"-{seen[date]}"
             noon = datetime.datetime(date.year, date.month, date.day, 12)
             sessions.append({"id": f"imp-{day}-{date.isoformat()}{suffix}", "date": date.isoformat(),
-                             "workoutId": "imp-" + day, "workoutName": title, "unit": "lb",
+                             "workoutId": workout_id, "workoutName": title, "unit": "lb",
                              "createdAt": int(noon.timestamp() * 1000) + seen[date], "entries": entries})
+
+    unused = set(matches) - {norm(name) for name in used}
+    if unused:
+        sys.exit(f"--match names \"{', '.join(sorted(unused))}\", which is not in any sheet.")
 
     backup = {"app": "iron-log", "backupVersion": 1, "schemaVersion": 2, "build": "client",
               "exportedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -169,19 +202,23 @@ def main():
     ap.add_argument("--match", action="append", default=[], metavar="SHEET=APP",
                     help="use an app exercise for a name in the sheet")
     ap.add_argument("--out", help="where to write (default: next to the first sheet)")
+    ap.add_argument("--backup", help="a backup saved from the app, to reuse its exercises and workouts")
     args = ap.parse_args()
     bad = [m for m in args.match if "=" not in m]
     if bad:
         ap.error("--match needs SHEET=APP")
-    backup, used, problems = convert(args.files, dict(m.split("=", 1) for m in args.match))
+    existing = json.loads(pathlib.Path(args.backup).read_text(encoding="utf-8-sig")) if args.backup else None
+    backup, used, problems = convert(args.files, dict(m.split("=", 1) for m in args.match),
+                                     existing=existing)
     if not backup["sessions"]:
         sys.exit("No workouts found.")
+    days = "-".join(slug(w["name"]) for w in backup["workouts"])
     out = pathlib.Path(args.out) if args.out else \
-        pathlib.Path(args.files[0]).resolve().parent / f"iron-log-backup-import-{datetime.date.today()}.txt"
+        pathlib.Path(args.files[0]).resolve().parent / f"iron-log-backup-import-{days}-{datetime.date.today()}.txt"
     out.write_text(json.dumps(backup), encoding="utf-8")
     print("Exercises:")
     for name, lift in used.items():
-        how = "added as your own" if lift["id"].startswith("ximp-") else "app exercise"
+        how = "added as your own" if lift in backup["lifts"] else "already in the app"
         print(f"  {name} -> {lift['name']} ({how})")
     dates = sorted(s["date"] for s in backup["sessions"])
     print(f"{len(backup['sessions'])} workouts, {dates[0]} to {dates[-1]}; saved workouts: "
@@ -190,7 +227,10 @@ def main():
         print(f"Worth checking ({len(problems)}; imported as written unless it says left out):")
         for p in problems:
             print("  " + p)
-    print(f"Written to {out}\nLoad it with Back Up & Share > Restore > MERGE (not Replace).")
+    if not args.backup:
+        print("Without --backup, an exercise or workout you already made yourself is added a second time.")
+    print(f"Written to {out}\nCheck the newest date above, then load it with Back Up & Share > Restore > MERGE."
+          "\nREPLACE would delete what is on the phone and keep only these sheets.")
 
 
 if __name__ == "__main__":

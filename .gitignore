@@ -8,3 +8,6 @@ iron-log-PLAN.md
 iron-log-LIBRARY-PLAN.md
 iron-log-UPDATE-PLAN.md
 iron-log-publish*
+# Personal workout sheets
+*.csv
+!iron-log-starter-lifts.csv

@@ -51,6 +51,24 @@ class Import(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 self.convert(text, **kw)
 
+    def test_rows_that_would_move_the_years(self):
+        ahead = self.convert("d,a,\n12/15,100,10\n12/22,105,10\n12/29,,\n1/2,,\n")[0]
+        self.assertEqual([s["date"] for s in ahead["sessions"]], ["2026-12-15", "2026-12-22"])
+        with self.assertRaises(SystemExit):
+            self.convert("d,a,\n1/9,1,2\n1/23,1,2\n1/16,1,2\n12/22,1,2\n")
+
+    def test_numbers_and_unread_cells(self):
+        backup, _, problems = self.convert('d,a,\n12/22,"1,080",10,95\n12/23,"12,5",nan\n')
+        self.assertEqual([s["entries"][0]["sets"][0] for s in backup["sessions"]],
+                         [{"weight": 1080, "reps": 10}, {"weight": 12.5, "reps": None}])
+        self.assertTrue(any("outside the named columns" in p for p in problems))
+
+    def test_reuses_what_the_phone_has(self):
+        phone = {"lifts": [{"id": "x1", "name": "Leg Curl Hold"}], "workouts": [{"id": "w1", "name": "day 9"}]}
+        backup, used, _ = self.convert(existing=phone)
+        self.assertEqual((used["leg curl hold"]["id"], backup["lifts"]), ("x1", []))
+        self.assertEqual({s["workoutId"] for s in backup["sessions"]} | {backup["workouts"][0]["id"]}, {"w1"})
+
 
 if __name__ == "__main__":
     unittest.main()
