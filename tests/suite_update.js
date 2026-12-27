@@ -645,7 +645,7 @@ test("keep, keep all and decide later", async () => {
   restore(w, sheetFile(["Aa Thing", "Bb Thing"]), "merge");
   eq(state(w).page, "home", "answered ones are not asked again");
   restore(w, sheetFile(["Cc Thing", "Dd Thing"], "2026-02-02"), "merge");
-  tap(w, "Keep all of these");
+  tap(w, "Keep all 2 as my own");
   eq([state(w).page, w.toReview().length], ["home", 0]);
 });
 test("nothing is asked when everything matches or the backup replaces", async () => {
@@ -754,5 +754,8 @@ test("suggestions don't cross body parts, and the page says how many wait", asyn
   const names = w.likelyMatches(w.liftById("ximp-bicep-curls")).map(l => l.name);
   ok(names.some(n => n.includes("Curl")) && !names.some(n => n.includes("Leg")), names.join(", "));
   ok(!w.likelyMatches(w.liftById("ximp-leg-curl")).some(l => l.name.includes("Bicep")));
-  ok(text(w).includes("2 exercises to answer"));
+  ok(text(w).includes("2 left to answer"));
+  eq(qa(w, ".station-card").length, 1, "one at a time");
+  tap(w, "Decide later");
+  ok(text(w).includes("Leg Curl") && !text(w).includes("left to answer"), "the next one moves up");
 });

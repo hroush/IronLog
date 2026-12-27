@@ -2335,11 +2335,8 @@ function laterPair(ownId){ state.laterPairs.push(ownId); nextPair(); }
 // Still to be answered on the Same Exercise screen.
 function openReview(){ return toReview().filter(id => !state.laterPairs.includes(id)); }
 // Once the last one is answered there is nothing left to do there.
-function nextPair(){
-  if(!openReview().length) go("home");
-  else if(state.page === "matches") render();    // stays where they were reading
-  else go("matches");
-}
+// One is shown at a time, so each new one starts at the top.
+function nextPair(){ go(openReview().length ? "matches" : "home"); }
 // Moves your history onto another exercise and removes your copy. Returns true
 // when it was done.
 function sameExercise(ownId, theirId){
@@ -2403,8 +2400,8 @@ function renderMatches(){
   ${topbar("Same Exercise?", "home")}
   <main>
     <p class="small-note" style="margin:0 0 16px;">These are kept as your own exercises. If one is really an exercise already in the list, combining moves your history to it and can't be undone.</p>
-    ${ids.length > 1 ? `<p><b>${ids.length} exercises to answer.</b> Scroll down to see them all.</p>` : ""}
-    ${ids.map(id => {
+    ${ids.length > 1 ? `<p><b>${ids.length} left to answer</b>, one at a time.</p>` : ""}
+    ${ids.slice(0, 1).map(id => {
       const own = liftById(id);
       const n = state.sessions.filter(s => s.entries.some(e => e.liftId === id)).length;
       return `
@@ -2423,7 +2420,7 @@ function renderMatches(){
         <button class="secondary" onclick="laterPair('${own.id}')">Decide later</button>
       </div>`;
     }).join("") || `<p class="empty-note">Nothing to decide right now.</p>`}
-    ${ids.length > 1 ? `<button class="secondary" onclick="keepAll()">Keep all of these</button>` : ""}
+    ${ids.length > 1 ? `<button class="secondary" onclick="keepAll()">Keep all ${ids.length} as my own</button>` : ""}
   </main>`;
 }
 // Shown on the home screen after the trainer's list changes.
