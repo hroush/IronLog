@@ -256,7 +256,7 @@ const K_SCHEMA = KEY_PREFIX + "schema";
 const SCHEMA_VERSION = 2;
 const K_LIBRARY = KEY_PREFIX + "library";   // which built-in library fixes this device has had
 const SEED_REV = 1;
-const APP_VERSION = "2026-12-26.6";
+const APP_VERSION = "2026-12-26.7";
 const TRAINER_ONLY_PAGES = ["stations", "presets", "presetEdit", "data", "publish"];
 
 const MUSCLES = ["chest","back","shoulders","biceps","triceps","forearms","abs","quads","hamstrings","glutes","calves"];
@@ -2283,6 +2283,9 @@ function toReview(){
 }
 // Exercises that could be the same as your own one, likeliest first. Nothing is
 // combined without a tap, so this can guess more freely than similarName().
+// Names that each say a different body part aren't the same exercise, however
+// many other words they share ("Bicep Curl" and "Leg Curl").
+const BODY_WORDS = ["bicep","tricep","leg","calf","chest","shoulder","wrist","glute","hamstring"];
 function likelyMatches(own){
   const words = nameWords(own.name), no = new Set(state.library.notSame);
   const logged = {};
@@ -2294,9 +2297,11 @@ function likelyMatches(own){
       const theirs = nameWords(l.name).concat(l.nick ? nameWords(l.nick) : []);
       const shared = Array.from(new Set(words.filter(w => theirs.includes(w))));
       return { l, near: anyName(l, n => similarName(own.name, n)) ? 1 : 0,
-        core: shared.filter(w => !EQUIPMENT_WORDS.includes(w)).length, all: shared.length };
+        core: shared.filter(w => !EQUIPMENT_WORDS.includes(w)).length, all: shared.length,
+        clash: words.some(w => BODY_WORDS.includes(w)) && theirs.some(w => BODY_WORDS.includes(w))
+          && !shared.some(w => BODY_WORDS.includes(w)) };
     })
-    .filter(x => x.near || x.core)
+    .filter(x => x.near || (x.core && !x.clash))
     .sort((a,b) => b.near - a.near || b.core - a.core || b.all - a.all
       || (logged[b.l.id] || 0) - (logged[a.l.id] || 0) || starter.has(b.l.id) - starter.has(a.l.id)
       || showName(a.l).localeCompare(showName(b.l)))
@@ -2398,6 +2403,7 @@ function renderMatches(){
   ${topbar("Same Exercise?", "home")}
   <main>
     <p class="small-note" style="margin:0 0 16px;">These are kept as your own exercises. If one is really an exercise already in the list, combining moves your history to it and can't be undone.</p>
+    ${ids.length > 1 ? `<p><b>${ids.length} exercises to answer.</b> Scroll down to see them all.</p>` : ""}
     ${ids.map(id => {
       const own = liftById(id);
       const n = state.sessions.filter(s => s.entries.some(e => e.liftId === id)).length;
@@ -2406,8 +2412,8 @@ function renderMatches(){
         <label>Yours</label>
         <div style="font-weight:700;">${esc(showName(own))}</div>
         <p class="small-note">Logged in ${n} workout${n === 1 ? "" : "s"}${own.description ? "<br>" + esc(own.description) : ""}</p>
-        ${likelyMatches(own).slice(0, 3).map(t => `
-          <label>Is it this?</label>
+        ${likelyMatches(own).slice(0, 3).map((t, i) => `
+          <label>${i ? "Or this?" : "Is it this?"}</label>
           <div style="font-weight:700;">${esc(showName(t))}</div>${t.nick ? `<div class="their-name">${esc(t.name)}</div>` : ""}
           <p class="small-note">${about(t)}${t.description ? "<br>" + esc(t.description) : ""}${
             t.active && (own.active || !CLIENT_MODE) ? "" : "<br>Excluded: workouts will leave it out."}</p>

@@ -748,3 +748,11 @@ test("combining refuses what it must and warns about seconds, assisted and exclu
   w.liftById(own.id).active = 0;
   eq(asked("back-squat").includes("will be excluded"), BUILD === "client");
 });
+test("suggestions don't cross body parts, and the page says how many wait", async () => {
+  const w = await open();
+  restore(w, sheetFile(["Bicep Curls", "Leg Curl"]), "merge");
+  const names = w.likelyMatches(w.liftById("ximp-bicep-curls")).map(l => l.name);
+  ok(names.some(n => n.includes("Curl")) && !names.some(n => n.includes("Leg")), names.join(", "));
+  ok(!w.likelyMatches(w.liftById("ximp-leg-curl")).some(l => l.name.includes("Bicep")));
+  ok(text(w).includes("2 exercises to answer"));
+});
