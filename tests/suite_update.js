@@ -331,10 +331,14 @@ clientTest("an upgrade that only renames is not reported as a change", async () 
 });
 clientTest("combining keeps the client's name and description", async () => {
   let w = await open();
-  const own = addOwn(w, "Sled Shove");
-  w.eval("liftById('" + own.id + "').description = 'hips low'; saveLifts(state.lifts)");
+  const own = addOwn(w, "Deadlifts Heavy");
+  w.eval("liftById('" + own.id + "').name = 'Deadlifts'; liftById('" + own.id + "').description = 'hips low'; saveLifts(state.lifts)");
   w.sameExercise(own.id, "deadlift");
-  eq([w.liftById("deadlift").nick, w.liftById("deadlift").myNotes], ["Sled Shove", "hips low"]);
+  eq([w.liftById("deadlift").nick, w.liftById("deadlift").myNotes], ["Deadlifts", "hips low"]);
+  // A name that is not nearly the same would hide the trainer's everywhere.
+  const other = addOwn(w, "Sled Shove");
+  w.sameExercise(other.id, "plank");
+  eq(w.liftById("plank").nick, undefined);
 });
 clientTest("saving past a nickname suggestion is not asked about again", async () => {
   const w = await open();
@@ -582,4 +586,123 @@ clientTest("ticking a box reaches clients and is shown to them", async () => {
   ok(text(w).includes("Changed:"), "they are told");
   w.openLiftForm({ id:"deadlift" });
   ok(text(w).includes("Timed: seconds, not reps") && !q(w, "#f_timed"), "read only");
+});
+
+// ---------- matching uploaded exercises ----------
+// A file like the sheet converter's: its own exercises, history and a saved workout.
+function sheetFile(names, date){
+  const id = n => "ximp-" + n.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const own = n => ({ id:id(n), name:n, description:"", tags:["strength"], movement_type:"isolated", single_side:0,
+    equipment:"machine", support:0, active:1, quads:1 });
+  const day = date || "2026-01-05";
+  return { app:"iron-log", backupVersion:1, schemaVersion:2, build:"client", settings:{ unit:"lb" }, library:{ seedRev:1 },
+    lifts:names.map(own), presets:[],
+    workouts:[{ id:"imp-day-1", name:"Day 1", items:names.map(n => ({ liftId:id(n), name:n })) }],
+    sessions:[{ id:"imp-day-1-" + day, date:day, workoutId:"imp-day-1", workoutName:"Day 1", unit:"lb", createdAt:5,
+      entries:names.map((n, i) => ({ slot:i, plannedLiftId:id(n), plannedName:n, liftId:id(n), name:n,
+        sets:[{ weight:100, reps:8 }] })) }] };
+}
+const used = w => j(w, "[state.sessions.flatMap(s => s.entries.flatMap(e => [e.liftId, e.plannedLiftId])), state.workouts.flatMap(x => x.items.map(i => i.liftId))]");
+test("an upload asks about what matches nothing, suggests, and combines", async () => {
+  const w = await open();
+  restore(w, sheetFile(["Superset Squats"]), "merge");
+  eq(state(w).page, "matches");
+  eq(w.likelyMatches(w.liftById("ximp-superset-squats"))[0].id, "back-squat");
+  w.confirmAnswer = false; tap(w, "Same exercise");
+  eq([state(w).page, !!w.liftById("ximp-superset-squats")], ["matches", true], "cancel changes nothing");
+  w.confirmAnswer = true; tap(w, "Same exercise");
+  eq([state(w).page, !!w.liftById("ximp-superset-squats")], ["home", false]);
+  eq(used(w), [["back-squat", "back-squat"], ["back-squat"]]);
+  eq(state(w).library.same, { "ximp-superset-squats":"back-squat" });
+});
+test("a combined exercise is remembered for later files and reloads", async () => {
+  let w = await open();
+  restore(w, sheetFile(["Zz Thing"]), "merge");
+  tap(w, "Search all exercises");
+  eq(state(w).page, "picker");
+  w.pickLift("plank");
+  eq(state(w).page, "home");
+  w = await reload();
+  restore(w, sheetFile(["Zz Thing"]), "merge");
+  restore(w, sheetFile(["Zz Thing"], "2026-01-12"), "merge");
+  eq([state(w).page, !!w.liftById("ximp-zz-thing"), state(w).sessions.length], ["home", false, 2]);
+  ok(used(w).flat().every(id => id === "plank"));
+  const b = backupOf(w);
+  w = await open(); restore(w, b, "replace");
+  restore(w, sheetFile(["Zz Thing"], "2026-01-19"), "merge");
+  eq([state(w).page, !!w.liftById("ximp-zz-thing")], ["home", false], "through a backup");
+});
+test("keep, keep all and decide later", async () => {
+  let w = await open();
+  restore(w, sheetFile(["Aa Thing", "Bb Thing"]), "merge");
+  tap(w, "Decide later");
+  eq(state(w).page, "matches");
+  tap(w, "Keep as its own");
+  eq(state(w).page, "home");
+  w = await reload();
+  ok(text(w).includes("Check 1 exercise"), "still waiting");
+  tap(w, "Check 1 exercise"); tap(w, "Keep as its own");
+  restore(w, sheetFile(["Aa Thing", "Bb Thing"]), "merge");
+  eq(state(w).page, "home", "answered ones are not asked again");
+  restore(w, sheetFile(["Cc Thing", "Dd Thing"], "2026-02-02"), "merge");
+  tap(w, "Keep all of these");
+  eq([state(w).page, w.toReview().length], ["home", 0]);
+});
+test("nothing is asked when everything matches or the backup replaces", async () => {
+  let w = await open();
+  const file = sheetFile(["Aa Thing"]);
+  restore(w, file, "replace");
+  if(BUILD === "client") eq([state(w).page, w.toReview().length], ["home", 0]);
+  w = await open();
+  const same = sheetFile(["Aa Thing"]); same.lifts = []; same.sessions[0].entries = []; same.workouts = [];
+  restore(w, same, "merge");
+  eq(state(w).page, "home");
+});
+test("combining into an excluded exercise warns and leaves it excluded", async () => {
+  const w = await open();
+  w.setLiftActive("back-squat", false);
+  restore(w, sheetFile(["Superset Squats"]), "merge");
+  ok(text(w).includes("Excluded: workouts will leave it out"), "on the card");
+  tap(w, "Same exercise");
+  ok(w.asked.at(-1).includes("is excluded"), "in the question");
+  eq(w.liftById("back-squat").active, 0);
+});
+test("combine from the exercise form, and a failed save changes nothing", async () => {
+  const w = await open();
+  const own = addOwn(w, "Zz Thing"); logOne(w, own.id);
+  w.openLiftForm({ id:"deadlift" });
+  ok(!text(w).includes("Combine with another"), "not on built-in ones");
+  w.openLiftForm({ id:own.id });
+  tap(w, "Combine with another exercise");
+  const before = dump(w);
+  const real = w.Storage.prototype.setItem;
+  w.Storage.prototype.setItem = function(k, v){ if(k === P + "sessions") throw new Error("full"); return real.call(this, k, v); };
+  w.pickLift("plank");
+  w.Storage.prototype.setItem = real;
+  eq(dump(w), before);
+  w.pickLift("plank");
+  eq([state(w).page, !!w.liftById(own.id), sessionIds(w)], ["search", false, ["plank"]]);
+});
+test("an uploaded name is only ever shown as text", async () => {
+  const w = await open();
+  restore(w, sheetFile(["<img src=x onerror=window.hacked=1> \"'"]), "merge");
+  eq(state(w).page, "matches");
+  tap(w, "Search all exercises");
+  eq([w.hacked, qa(w, "main img").length], [undefined, 0]);
+});
+trainerTest("matching an upload never changes what would be published", async () => {
+  const w = await open();
+  const sent = () => j(w, "publishList()");
+  const before = sent();
+  restore(w, sheetFile(["Superset Squats"]), "merge");
+  eq(sent(), before, "after the upload");
+  tap(w, "Same exercise");
+  eq(sent(), before, "after combining");
+});
+clientTest("combining an excluded exercise of your own excludes the target", async () => {
+  const w = await open();
+  const own = addOwn(w, "Zz Thing");
+  w.setLiftActive(own.id, false);
+  w.sameExercise(own.id, "plank");
+  eq(w.liftById("plank").active, 0);
 });

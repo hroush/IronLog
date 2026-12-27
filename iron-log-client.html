@@ -256,7 +256,7 @@ const K_SCHEMA = KEY_PREFIX + "schema";
 const SCHEMA_VERSION = 2;
 const K_LIBRARY = KEY_PREFIX + "library";   // which built-in library fixes this device has had
 const SEED_REV = 1;
-const APP_VERSION = "2026-12-26.5";
+const APP_VERSION = "2026-12-26.6";
 const TRAINER_ONLY_PAGES = ["stations", "presets", "presetEdit", "data", "publish"];
 
 const MUSCLES = ["chest","back","shoulders","biceps","triceps","forearms","abs","quads","hamstrings","glutes","calves"];
@@ -571,12 +571,23 @@ function tryWrite(key, value){
   catch(e){ return false; }
 }
 function seedCopy(){ return JSON.parse(JSON.stringify(SEED_LIFTS)); }
+// Exercises the person has combined: { their old id : the id it went into }.
+function sameMap(v){
+  const out = {};
+  if(v && typeof v === "object" && !Array.isArray(v)){
+    Object.keys(v).forEach(k => {
+      if(typeof v[k] === "string" && v[k] !== k && cleanId(k) === k && cleanId(v[k]) === v[k]) out[k] = v[k];
+    });
+  }
+  return out;
+}
 function normalizeLibrary(v){
   const o = v && typeof v === "object" && !Array.isArray(v) ? v : {};
   const num = x => typeof x === "number" && x > 0 ? x : 0;
   const map = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
   const list = x => Array.isArray(x) ? x.filter(i => typeof i === "string") : [];
   return { seedRev:num(o.seedRev), rev:num(o.rev), notSame:list(o.notSame), conflicts:list(o.conflicts),
+    review:list(o.review), same:sameMap(o.same),
     base:map(o.base), exported:map(o.exported),
     notice: o.notice && typeof o.notice === "object" ? o.notice : null };
 }
@@ -1896,7 +1907,8 @@ function renderEdit(){
     </div>`}
 
     <button class="primary" onclick="saveLiftForm()">${isNew ? "Add Lift" : "Save Changes"}</button>
-    ${!isNew && !isBuiltIn(editing.id) ? `<button class="secondary danger" onclick="deleteLiftForm()">Delete Lift</button>` : ""}
+    ${!isNew && !isBuiltIn(editing.id) ? `<button class="secondary" onclick="combineFromForm()">Combine with another exercise</button>
+    <button class="secondary danger" onclick="deleteLiftForm()">Delete Lift</button>` : ""}
   </main>`;
 }
 
@@ -2237,7 +2249,8 @@ function useExisting(id){
   afterLiftForm(id);
 }
 
-// ---------- a client's possible duplicates ----------
+// ---------- exercises that may be one and the same ----------
+// A client's own exercises whose names nearly match one of the trainer's.
 function candidatePairs(){
   if(!CLIENT_MODE) return [];
   const no = new Set(state.library.notSame);
@@ -2251,6 +2264,33 @@ function candidatePairs(){
   });
   return out;
 }
+// Ids of your own exercises still to be answered: what an upload brought in,
+// and (clients) the near-identical names.
+function toReview(){
+  const waiting = state.library.review.filter(id => liftById(id) && !isBuiltIn(id));
+  return Array.from(new Set(waiting.concat(candidatePairs().map(p => p.own.id))));
+}
+// Exercises that could be the same as your own one, likeliest first. Nothing is
+// combined without a tap, so this can guess more freely than similarName().
+function likelyMatches(own){
+  const words = nameWords(own.name), no = new Set(state.library.notSame);
+  const logged = {};
+  state.sessions.forEach(s => s.entries.forEach(e => { logged[e.liftId] = (logged[e.liftId] || 0) + 1; }));
+  const starter = new Set(STARTER_WORKOUTS.flatMap(w => w.items));
+  return state.lifts
+    .filter(l => l.id !== own.id && !l.retired && !no.has(own.id + "|" + l.id))
+    .map(l => {
+      const theirs = nameWords(l.name).concat(l.nick ? nameWords(l.nick) : []);
+      const shared = Array.from(new Set(words.filter(w => theirs.includes(w))));
+      return { l, near: anyName(l, n => similarName(own.name, n)) ? 1 : 0,
+        core: shared.filter(w => !EQUIPMENT_WORDS.includes(w)).length, all: shared.length };
+    })
+    .filter(x => x.near || x.core)
+    .sort((a,b) => b.near - a.near || b.core - a.core || b.all - a.all
+      || (logged[b.l.id] || 0) - (logged[a.l.id] || 0) || starter.has(b.l.id) - starter.has(a.l.id)
+      || showName(a.l).localeCompare(showName(b.l)))
+    .map(x => x.l);
+}
 function markDifferent(keys){
   if(!keys.length) return true;
   const next = Object.assign({}, state.library, { notSame: Array.from(new Set(state.library.notSame.concat(keys))) });
@@ -2258,74 +2298,118 @@ function markDifferent(keys){
   state.library = next;
   return true;
 }
-function differentExercise(ownId, theirId){
-  if(markDifferent([ownId + "|" + theirId])) nextPair();
+// "Keep as its own": stop asking about these, in one write.
+function keepOwn(ids){
+  const keys = [];
+  ids.forEach(id => {
+    const own = liftById(id);
+    if(!own) return;
+    state.lifts.forEach(l => {
+      if(l.id !== id && anyName(l, n => similarName(own.name, n))) keys.push(id + "|" + l.id);
+    });
+  });
+  const next = Object.assign({}, state.library, { notSame: Array.from(new Set(state.library.notSame.concat(keys))),
+    review: state.library.review.filter(id => !ids.includes(id)) });
+  if(!persist(K_LIBRARY, next)) return;
+  state.library = next;
+  nextPair();
 }
-function laterPair(ownId, theirId){ state.laterPairs.push(ownId + "|" + theirId); nextPair(); }
-// The pairs still to answer on the Same Exercise screen.
-function openPairs(){
-  return candidatePairs().filter(p => !state.laterPairs.includes(p.own.id + "|" + p.t.id));
-}
+function keepAll(){ keepOwn(openReview()); }
+function laterPair(ownId){ state.laterPairs.push(ownId); nextPair(); }
+// Still to be answered on the Same Exercise screen.
+function openReview(){ return toReview().filter(id => !state.laterPairs.includes(id)); }
 // Once the last one is answered there is nothing left to do there.
-function nextPair(){ if(openPairs().length) render(); else go("home"); }
-// Moves the client's history onto the trainer's lift and removes their copy.
+function nextPair(){ go(openReview().length ? "matches" : "home"); }
+// Moves your history onto another exercise and removes your copy. Returns true
+// when it was done.
 function sameExercise(ownId, theirId){
   const own = liftById(ownId), theirs = liftById(theirId);
-  if(!own || !theirs) return;
-  // Their description joins "My notes", which holds only so much.
+  if(!own || !theirs || ownId === theirId || isBuiltIn(ownId) || theirs.retired) return false;
   const extra = own.description.trim(), has = theirs.myNotes || "";
   const add = !!extra && extra !== theirs.description.trim() && !has.includes(extra);
-  const notes = add ? [has, extra].filter(Boolean).join("\n\n") : has;
-  const cut = cleanNotes(notes).length < notes.trim().length ? " Your notes would be too long, so the end will be cut off." : "";
-  if(!confirm("Combine \"" + own.name + "\" into \"" + showName(theirs) + "\"? This can't be undone." + cut)) return;
-  const data = JSON.parse(JSON.stringify({ sessions:state.sessions, workouts:state.workouts, draft:state.draft, history:state.history, lifts:state.lifts }));
+  // A client's description joins "My notes", which holds only so much.
+  const keeps = CLIENT_MODE && !!theirs.t;
+  const notes = keeps && add ? [has, extra].filter(Boolean).join("\n\n") : has;
+  const moving = state.sessions.filter(s => s.entries.some(e => e.liftId === ownId)).length;
+  let ask = "Combine \"" + own.name + "\" into \"" + showName(theirs) + "\"? " +
+    moving + " workout" + (moving === 1 ? "" : "s") + " will move. This can't be undone.";
+  if(keeps && cleanNotes(notes).length < notes.trim().length) ask += " Your notes would be too long, so the end will be cut off.";
+  if(!keeps && add) ask += " Your description of it will be lost.";
+  if(!theirs.active) ask += " " + showName(theirs) + " is excluded, so workouts will leave it out.";
+  if(!confirm(ask)) return false;
+  const data = JSON.parse(JSON.stringify({ sessions:state.sessions, workouts:state.workouts, draft:state.draft, history:state.history,
+    lifts:state.lifts, library:state.library }));
   moveRefs(data, ownId, theirId);
   data.lifts = data.lifts.filter(l => l.id !== ownId);
   const target = data.lifts.find(l => l.id === theirId);
-  target.active = own.active && theirs.active ? 1 : 0;
-  // Their name and description for it aren't lost.
-  const nick = target.nick || (worthKeeping(own.name) && normName(own.name) !== normName(target.name) ? own.name : "");
-  setMine(target, nick, notes);
-  const pairs = [[K_SESSIONS,"sessions"], [K_WORKOUTS,"workouts"], [K_DRAFT,"draft"], [K_HISTORY,"history"], [K_LIFTS,"lifts"]]
+  if(CLIENT_MODE){
+    // The trainer's include/exclude is left alone; a client's exclusion carries over.
+    target.active = own.active && theirs.active ? 1 : 0;
+    const close = anyName(theirs, n => similarName(own.name, n));
+    const nick = target.nick || (close && worthKeeping(own.name) && normName(own.name) !== normName(target.name) ? own.name : "");
+    setMine(target, nick, notes);
+  }
+  // Remembered, so the same file loaded again goes to the right place.
+  const same = data.library.same;
+  Object.keys(same).forEach(k => { if(same[k] === ownId) same[k] = theirId; });
+  same[ownId] = theirId;
+  delete same[theirId];
+  data.library.review = data.library.review.filter(id => id !== ownId);
+  const pairs = [[K_LIBRARY,"library"], [K_SESSIONS,"sessions"], [K_WORKOUTS,"workouts"], [K_DRAFT,"draft"], [K_HISTORY,"history"], [K_LIFTS,"lifts"]]
     .filter(([key, name]) => JSON.stringify(data[name]) !== JSON.stringify(state[name]))
     .map(([key, name]) => [key, data[name]]);
-  if(!writeAll(pairs)){ showToast("Couldn't save - nothing was changed"); return; }
+  if(!writeAll(pairs)){ showToast("Couldn't save - nothing was changed"); return false; }
   Object.assign(state, data);
   state.workoutResult = []; state.stationResult = null; state.workoutDraft = null;
   showToast("Combined");
-  nextPair();
+  return true;
+}
+function combine(ownId, theirId){ if(sameExercise(ownId, theirId)) nextPair(); }
+function searchMatch(ownId, from){
+  go("picker", { picker:{ mode:"match", own:ownId, from, index:null, refLiftId:null, query:"", muscle:"" } });
+}
+function combineFromForm(){
+  if(formDirty() && !confirm("Discard your changes?")) return;
+  searchMatch(state.editingId, "edit");
 }
 function renderMatches(){
-  const pairs = openPairs();
-  const side = (label, l) => `
-    <label>${label}</label>
-    <div style="font-weight:700;">${esc(showName(l))}</div>${l.nick ? `<div class="their-name">${esc(l.name)}</div>` : ""}
-    <p class="small-note">${esc(l.equipment)} &middot; ${esc(primaryMuscles(l).join(", ") || l.tags.join(", "))}<br>${esc(l.description)}</p>`;
+  const ids = openReview();
+  const about = l => `${esc(l.equipment)} &middot; ${esc(primaryMuscles(l).join(", ") || l.tags.join(", "))}`;
   return `
   ${topbar("Same Exercise?", "home")}
   <main>
-    <p class="small-note" style="margin:0 0 16px;">These look like exercises you added yourself. Combining moves your history to your trainer's version and can't be undone.</p>
-    ${pairs.map(p => `
+    <p class="small-note" style="margin:0 0 16px;">These are kept as your own exercises. If one is really an exercise already in the list, combining moves your history to it and can't be undone.</p>
+    ${ids.map(id => {
+      const own = liftById(id);
+      const n = state.sessions.filter(s => s.entries.some(e => e.liftId === id)).length;
+      return `
       <div class="station-card">
-        ${side("Yours", p.own)}
-        ${side("Your trainer's", p.t)}
-        ${p.own.active && p.t.active ? "" : `<p class="small-note">The combined exercise will stay excluded.</p>`}
-        <button class="primary" style="margin-top:12px;" onclick="sameExercise('${p.own.id}','${p.t.id}')">Same exercise</button>
-        <button class="secondary" onclick="differentExercise('${p.own.id}','${p.t.id}')">Different</button>
-        <button class="secondary" onclick="laterPair('${p.own.id}','${p.t.id}')">Decide later</button>
-      </div>`).join("") || `<p class="empty-note">Nothing to decide right now.</p>`}
+        <label>Yours</label>
+        <div style="font-weight:700;">${esc(showName(own))}</div>
+        <p class="small-note">Logged in ${n} workout${n === 1 ? "" : "s"}${own.description ? "<br>" + esc(own.description) : ""}</p>
+        ${likelyMatches(own).slice(0, 3).map(t => `
+          <label>Is it this?</label>
+          <div style="font-weight:700;">${esc(showName(t))}</div>${t.nick ? `<div class="their-name">${esc(t.name)}</div>` : ""}
+          <p class="small-note">${about(t)}${t.description ? "<br>" + esc(t.description) : ""}${
+            t.active && own.active ? "" : "<br>Excluded: workouts will leave it out."}</p>
+          <button class="primary" onclick="combine('${own.id}','${t.id}')">Same exercise</button>`).join("")}
+        <button class="secondary" style="margin-top:12px;" onclick="searchMatch('${own.id}','matches')">Search all exercises</button>
+        <button class="secondary" onclick="keepOwn(['${own.id}'])">Keep as its own</button>
+        <button class="secondary" onclick="laterPair('${own.id}')">Decide later</button>
+      </div>`;
+    }).join("") || `<p class="empty-note">Nothing to decide right now.</p>`}
+    ${ids.length > 1 ? `<button class="secondary" onclick="keepAll()">Keep all of these</button>` : ""}
   </main>`;
 }
 // Shown on the home screen after the trainer's list changes.
 function updateNoticeHTML(){
-  if(!CLIENT_MODE) return "";
-  const n = state.library.notice;
-  const pairs = candidatePairs().length;
+  const n = CLIENT_MODE ? state.library.notice : null;
+  const pairs = toReview().length;
   const named = id => { const l = liftById(id); return !l ? id : l.nick ? l.nick + " (" + l.name + ")" : l.name; };
   const line = (label, ids) => Array.isArray(ids) && ids.length
     ? `<p><b>${label}:</b> ${esc(ids.slice(0, 8).map(named).join(", "))}${ids.length > 8 ? " and " + (ids.length - 8) + " more" : ""}</p>` : "";
-  const check = pairs ? `<button class="primary" style="margin-top:12px;" onclick="openMatches()">Check ${pairs} possible duplicate${pairs === 1 ? "" : "s"}</button>` : "";
-  if(!n) return pairs ? `<div class="tip-card"><b>Some of your exercises may match your trainer's</b>${check}</div>` : "";
+  const check = pairs ? `<button class="primary" style="margin-top:12px;" onclick="openMatches()">Check ${pairs} exercise${pairs === 1 ? "" : "s"}</button>` : "";
+  if(!n) return pairs ? `<div class="tip-card"><b>Some of your exercises may already be in the list</b>${check}</div>` : "";
   return `<div class="tip-card">
       <b>Your trainer updated the exercise list</b>
       ${line("New", n.added)}${line("Changed", n.changed)}${line("No longer offered", n.retired)}
@@ -2793,15 +2877,22 @@ function swapSuggestions(refId){
 function pickerMatches(){
   const p = state.picker;
   const q = p.query.trim().toLowerCase();
+  // Matching your own exercise to one in the list includes excluded ones.
+  const open = p.mode === "match" ? l => !l.retired && l.id !== p.own : usable;
   return state.lifts
-    .filter(l => usable(l) && matchesQuery(l, q) && (!p.muscle || l[p.muscle] === 1))
+    .filter(l => open(l) && matchesQuery(l, q) && (!p.muscle || l[p.muscle] === 1))
     .sort((a,b) => showName(a).localeCompare(showName(b)));
 }
 function pickerResultsHTML(){
   const p = state.picker;
   const filtering = p.query.trim() || p.muscle;
   let lifts, heading, note = "";
-  if(filtering){
+  const likely = p.mode === "match" && !filtering && liftById(p.own) ? likelyMatches(liftById(p.own)).slice(0, 12) : [];
+  if(likely.length){
+    lifts = likely;
+    heading = "Likely matches";
+    note = "Search above to pick any other exercise.";
+  } else if(filtering){
     const m = pickerMatches();
     lifts = m.slice(0, 60);
     heading = m.length + " match" + (m.length === 1 ? "" : "es");
@@ -2817,9 +2908,9 @@ function pickerResultsHTML(){
     if(m.length > 40) note = "Showing 40 of " + m.length + " - search to narrow it down.";
   }
   const rows = lifts.map(l => exRow(l.id, { rowTap:`pickLift('${l.id}')`,
-    meta:`${esc(primaryMuscles(l).join(", ") || l.tags.join(", "))} &middot; ${esc(l.equipment)}` })).join("");
+    meta:`${esc(primaryMuscles(l).join(", ") || l.tags.join(", "))} &middot; ${esc(l.equipment)}${l.active ? "" : " &middot; excluded"}` })).join("");
   const q = p.query.trim().toLowerCase();
-  if(q && state.lifts.some(l => !l.retired && !l.active && matchesQuery(l, q))){
+  if(p.mode !== "match" && q && state.lifts.some(l => !l.retired && !l.active && matchesQuery(l, q))){
     note += (note ? " " : "") + "Excluded lifts are hidden - turn them on in your lift list.";
   }
   return `<label>${esc(heading)}</label>${rows || `<p class="empty-note">No lifts found.</p>`}${note ? `<p class="small-note">${esc(note)}</p>` : ""}`;
@@ -2848,6 +2939,11 @@ function pickLift(id){
   const p = state.picker;
   const l = liftById(id);
   if(!p || !l) return;
+  if(p.mode === "match"){
+    if(!sameExercise(p.own, id)) return;
+    if(p.from === "edit"){ state.editingId = null; afterLiftForm(null); } else nextPair();
+    return;
+  }
   // Another open copy may have finished or changed the workout since the picker opened.
   if(p.mode.indexOf("session") === 0){
     const row = state.draft && p.mode === "session-swap" ? state.draft.entries[p.index] : null;
@@ -3231,17 +3327,19 @@ function renderWorkoutEdit(){
 function renderPicker(){
   const p = state.picker;
   if(!p) return `${topbar("Pick a Lift", "home")}<main><p class="empty-note">Nothing to pick right now.</p></main>`;
-  const back = p.mode.indexOf("session") === 0 ? "session" : "workoutEdit";
+  const match = p.mode === "match";
+  const back = match ? p.from : p.mode.indexOf("session") === 0 ? "session" : "workoutEdit";
   const swapping = p.mode.indexOf("swap") !== -1;
   const muscleOpts = `<option value="">Muscle: All</option>` + optionList(MUSCLES, p.muscle, cap);
   return `
-  ${topbar(swapping ? "Swap Lift" : "Add Lift", back)}
+  ${topbar(match ? "Which exercise is it?" : swapping ? "Swap Lift" : "Add Lift", back)}
   <main>
+    ${match && liftById(p.own) ? `<p class="small-note" style="margin:0 0 12px;">Yours: <b>${esc(shownName(p.own))}</b></p>` : ""}
     ${swapping && p.refLiftId ? `<p class="small-note" style="margin:0 0 12px;">Replacing <b>${esc(shownName(p.refLiftId))}</b></p>` : ""}
     <input class="search-input" type="text" placeholder="Search by name..." value="${esc(p.query)}" oninput="pickerSearch(this.value)">
     <select onchange="pickerMuscle(this.value)">${muscleOpts}</select>
     <div id="picker-results">${pickerResultsHTML()}</div>
-    <button class="secondary" onclick="openLiftForm({prefill:state.picker.query.trim()})">Can't find it? Add a new lift</button>
+    ${match ? "" : `<button class="secondary" onclick="openLiftForm({prefill:state.picker.query.trim()})">Can't find it? Add a new lift</button>`}
   </main>`;
 }
 
@@ -3668,6 +3766,18 @@ function applyRestore(mode){
       const was = publishedIds();
       incoming.lifts.forEach(l => { delete l.t; delete l.retired; if(l.offered !== 0 && l.offered !== 1) l.offered = was.has(l.id) ? 1 : 0; });
     }
+    // What was combined here before goes to the same place again.
+    if(mode === "merge" || clientFile){
+      const same = Object.assign({}, incoming.library.same, state.library.same);
+      const here = new Set(state.lifts.map(l => l.id));
+      const there = new Set(incoming.lifts.map(l => l.id));
+      Object.keys(same).forEach(from => {
+        const to = same[from];
+        if(here.has(from) || !(here.has(to) || there.has(to))) return;
+        moveRefs(incoming, from, to);
+        incoming.lifts = incoming.lifts.filter(l => l.id !== from);
+      });
+    }
     if(clientFile){
       // Keep this phone's copy of everything it has or has published.
       const known = publishedIds();
@@ -3724,12 +3834,29 @@ function applyRestore(mode){
     ? Object.assign({}, d.library, { seedRev: SEED_REV, rev: PUBLISHED.rev, notice:null, notSame })
     : Object.assign({}, lib, { notSame: union(lib.notSame, notSame),
         conflicts: union(lib.conflicts, unsettled), exported: Object.assign({}, d.library.exported, lib.exported) });
+  // Exercises an upload brought in that match nothing are asked about. Replacing
+  // with your own backup brings nothing new to decide.
+  const asking = mode === "merge" || clientFile;
+  if(asking){
+    const had = new Set(state.lifts.map(l => l.id));
+    const used = new Set();
+    next.sessions.forEach(s => s.entries.forEach(e => used.add(e.liftId)));
+    next.workouts.forEach(w => w.items.forEach(i => used.add(i.liftId)));
+    const known = publishedIds();
+    const fresh = next.lifts.filter(l => !had.has(l.id) && !l.t && !known.has(l.id) && (CLIENT_MODE || l.offered !== 1)
+      && (used.has(l.id) || d.library.review.includes(l.id))).map(l => l.id);
+    next.library = Object.assign({}, next.library, {
+      review: union(next.library.review, fresh),
+      same: Object.assign({}, d.library.same, lib.same)
+    });
+  }
   if(!commitAll(next)) return;
   syncLibrary();
   state.restorePrompt = null;
   state.workoutResult = []; state.stationResult = null;
   showToast(mode === "replace" ? "Backup restored" : "Backup merged in");
-  go("home");
+  state.laterPairs = [];
+  go(asking && openReview().length ? "matches" : "home");
 }
 function cancelRestore(){ state.restorePrompt = null; render(); }
 

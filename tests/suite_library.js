@@ -107,7 +107,7 @@ clientTest("identical names are asked about, never merged by themselves", async 
   await publish(list => { list.push(newLift("sled-push", "Sled Push")); });
   w = await reload();
   ok(w.liftById(own.id) && w.liftById("sled-push"), "both exist until answered");
-  tap(w, "Check 1 possible duplicate");
+  tap(w, "Check 1 exercise");
   eq(state(w).page, "matches");
   const counts = () => j(w, "[state.sessions[0].entries.length, state.workouts[0].items.length, state.draft.entries.length]");
   const before = counts();
@@ -127,7 +127,7 @@ clientTest("Different is remembered, also through backup and a new phone", async
   w = await reload();
   w.openMatches(); tap(w, "Decide later");
   eq([w.candidatePairs().length, state(w).page], [1, "home"]);
-  w.openMatches(); tap(w, "Different");
+  w.openMatches(); tap(w, "Keep as its own");
   eq([w.candidatePairs().length, state(w).page], [0, "home"]);
   const b = j(w, "buildBackup()");
   w = await reload(); eq(w.candidatePairs().length, 0);
@@ -141,12 +141,12 @@ clientTest("the screen stays until the last pair is answered", async () => {
   addOwn(w, "Sled Push"); addOwn(w, "Tyre Flip");
   await publish(list => { list.push(newLift("sled-push", "Sled Push"), newLift("tyre-flip", "Tyre Flip")); });
   w = await reload();
-  w.openMatches(); tap(w, "Different");
+  w.openMatches(); tap(w, "Keep as its own");
   eq([state(w).page, w.candidatePairs().length], ["matches", 1]);
-  tap(w, "Different");
+  tap(w, "Keep as its own");
   eq(state(w).page, "home");
 });
-clientTest("an old backup after combining asks again and keeps one copy of history", async () => {
+clientTest("an old backup after combining does not ask again and keeps one copy of history", async () => {
   let w = await open();
   const own = addOwn(w, "Sled Push"); logOne(w, own.id);
   const b = j(w, "buildBackup()");
@@ -154,7 +154,7 @@ clientTest("an old backup after combining asks again and keeps one copy of histo
   w = await reload(); w.sameExercise(own.id, "sled-push");
   w.handleBackupText(JSON.stringify(b)); w.applyRestore("merge");
   eq([state(w).sessions.length, sessionIds(w)], [1, ["sled-push"]]);
-  eq(w.candidatePairs().length, 1);
+  eq([w.candidatePairs().length, !!w.liftById(own.id), state(w).page], [0, false, "home"]);
 });
 test("a backup with a newer list is refused", async () => {
   const w = await open();
