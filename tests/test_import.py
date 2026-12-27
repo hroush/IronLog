@@ -5,7 +5,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import import_sheet  # noqa: E402
 
-SHEET = """day 9,back squat,,leg curl hold,,standing calf raises,
+SHEET = """day 9,back squat,,leg curl sled hold,,standing calf raises,
 11\\11,100,10,50,30,,
 1/6,110,8,,,200,
 1/6,115,8,,,,0
@@ -28,15 +28,15 @@ class Import(unittest.TestCase):
         self.assertEqual(len({s["id"] for s in backup["sessions"]}), 4)
         self.assertEqual(used["back squat"]["id"], "back-squat")
         self.assertEqual(used["standing calf raises"]["id"], "standing-calf-raise")
-        hold = used["leg curl hold"]
-        self.assertEqual((hold["id"], hold["hamstrings"], backup["lifts"]), ("ximp-leg-curl-hold", 1, [hold]))
+        hold = used["leg curl sled hold"]
+        self.assertEqual((hold["id"], hold["hamstrings"], backup["lifts"]), ("ximp-leg-curl-sled-hold", 1, [hold]))
         first = backup["sessions"][0]["entries"]
         self.assertEqual([(e["liftId"], e["sets"]) for e in first],
                          [("back-squat", [{"weight": 100, "reps": 10}]),
-                          ("ximp-leg-curl-hold", [{"weight": 50, "reps": 30}])])
+                          ("ximp-leg-curl-sled-hold", [{"weight": 50, "reps": 30}])])
         self.assertEqual(backup["sessions"][1]["entries"][1]["sets"], [{"weight": 200, "reps": None}])
         self.assertEqual([i["liftId"] for i in backup["workouts"][0]["items"]],
-                         ["back-squat", "ximp-leg-curl-hold", "standing-calf-raise"])
+                         ["back-squat", "ximp-leg-curl-sled-hold", "standing-calf-raise"])
         self.assertTrue(any("not a number" in p for p in problems))
 
     def test_same_sheet_gives_same_ids(self):
@@ -44,8 +44,8 @@ class Import(unittest.TestCase):
         self.assertEqual(ids(), ids())
 
     def test_match_and_bad_input(self):
-        used = self.convert(matches={"leg curl hold": "Seated Leg Curl"})[1]
-        self.assertEqual(used["leg curl hold"]["id"], "seated-leg-curl")
+        used = self.convert(matches={"leg curl sled hold": "Seated Leg Curl"})[1]
+        self.assertEqual(used["leg curl sled hold"]["id"], "seated-leg-curl")
         for text, kw in ((SHEET, {"matches": {"back squat": "Nope"}}), ("d,a,\nsoon,1,2\n", {}),
                          ("d,a,\n2/30,1,2\n", {})):
             with self.assertRaises(SystemExit):
@@ -64,9 +64,9 @@ class Import(unittest.TestCase):
         self.assertTrue(any("outside the named columns" in p for p in problems))
 
     def test_reuses_what_the_phone_has(self):
-        phone = {"lifts": [{"id": "x1", "name": "Leg Curl Hold"}], "workouts": [{"id": "w1", "name": "day 9"}]}
+        phone = {"lifts": [{"id": "x1", "name": "Leg Curl Sled Hold"}], "workouts": [{"id": "w1", "name": "day 9"}]}
         backup, used, _ = self.convert(existing=phone)
-        self.assertEqual((used["leg curl hold"]["id"], backup["lifts"]), ("x1", []))
+        self.assertEqual((used["leg curl sled hold"]["id"], backup["lifts"]), ("x1", []))
         self.assertEqual({s["workoutId"] for s in backup["sessions"]} | {backup["workouts"][0]["id"]}, {"w1"})
 
     def test_rep_ranges_and_reps_only_columns(self):
