@@ -68,7 +68,7 @@ test("timed, assisted, bodyweight, mobility and removed exercises", async () => 
   eq(suggest(w, "farmers-carry"), "60");
   state(w).sessions = []; history(w, "farmers-carry", "2026-01-01", "50x19");
   eq(suggest(w, "farmers-carry"), "40");
-  state(w).lifts.push(Object.assign({}, w.liftById("pull-up"), { id:"ap", name:"Assisted Pull-Up" }));
+  state(w).lifts.push(Object.assign({}, w.liftById("pull-up"), { id:"ap", name:"Assisted Pull-Up", assisted:1 }));
   const assisted = (sessions, want) => {
     state(w).sessions = [];
     sessions.forEach((s, i) => history(w, "ap", "2026-01-0" + (i + 1), s));
@@ -322,6 +322,12 @@ clientTest("an upgrade that only renames is not reported as a change", async () 
   await publish(list => { list.push(newLift("sled-push", "Sled Push")); });
   const w = await open(() => { localStorage.setItem(P + "lifts", JSON.stringify(lifts)); noLibrary(); });
   eq(j(w, "state.library.notice.changed"), []);
+  // The old name also decided the flags; that is not news either.
+  lift(lifts, "plank").name = "Front Bridge";
+  lifts.forEach(l => { delete l.assisted; delete l.timed; });
+  await publish(list => { list.push(newLift("sled-push", "Sled Push")); });
+  const again = await open(() => { localStorage.setItem(P + "lifts", JSON.stringify(lifts)); noLibrary(); });
+  eq([j(again, "state.library.notice.changed"), again.liftById("plank").timed], [[], 1]);
 });
 clientTest("combining keeps the client's name and description", async () => {
   let w = await open();
@@ -468,4 +474,112 @@ test("a swap with no skipped row stores no rows", async () => {
   w.startSwap(0); w.pickLift("back-squat");
   w.removeSet(0, 0); w.finishSession();
   eq(state(w).sessions.at(-1).entries[0].sets, [{weight:null, reps:8}, {weight:null, reps:8}]);
+});
+
+// ---------- Assisted and Timed ----------
+const flagsOf = l => [l.assisted, l.timed];
+const oldKey = (w, l) => JSON.stringify([l.name, l.description, l.tags.slice().sort(), l.movement_type, l.equipment, l.single_side, l.support]
+  .concat(w.eval("MUSCLES").map(m => l[m])));
+test("flags are filled from the name only where missing", async () => {
+  const w = await open();
+  const got = l => flagsOf(w.normalizeLift(Object.assign({ id:"x" }, l)));
+  eq(got({ name:"Assisted Chin-Up" }), [1, 0]);
+  eq(got({ name:"Wall Sit Hold" }), [0, 1]);
+  eq(got({ name:"Plank", timed:0 }), [0, 0], "an unticked box stays");
+  eq(got({ name:"Wall Sit", timed:1 }), [0, 1], "a ticked box stays");
+  eq(got({ name:"Plank", assisted:"1", timed:5 }), [0, 1], "junk is replaced");
+});
+test("adding the flags moved no stored hash", async () => {
+  const w = await open();
+  for(const l of state(w).lifts) eq(w.contentKey(l), oldKey(w, l), l.name);
+  const p = Object.assign({}, w.liftById("plank"), { timed:0 });
+  ok(w.contentKey(p) !== oldKey(w, p), "going against the name is a difference");
+});
+test("best set for assisted is the least help", async () => {
+  const w = await open();
+  const best = (sets, assisted) => { const b = w.bestSet(sets, assisted); return [b.weight, b.reps]; };
+  const s = (weight, reps, unit) => ({ weight, reps, unit:unit || "lb" });
+  eq(best([s(80, 10), s(60, 8), s(60, 9)], true), [60, 9]);
+  eq(best([s(60, 8), s(0, 3)], true), [0, 3], "a typed 0 is no help");
+  eq(best([s(60, 8), s(null, 12), s(10, null), s(5, 0)], true), [60, 8], "incomplete sets don't win");
+  eq(best([s(null, 12), s(null, null)], true), [null, 12]);
+  eq(best([s(60, 8), s(20, 8, "kg")], true), [20, 8], "44 lb of help beats 60");
+  eq(best([s(80, 10), s(100, 2)], false), [100, 2], "ordinary lifts as before");
+});
+test("suggestions follow the box, not the name", async () => {
+  const w = await open();
+  const add = (id, name, more) => state(w).lifts.push(Object.assign({}, w.liftById("pull-up"), { id, name }, more));
+  add("h", "Machine Helper", { assisted:1 }); add("n", "Assisted Pull-Up Negative", { assisted:0 }); add("sit", "Wall Sit", { timed:1 });
+  history(w, "h", "2026-01-01", "60x10"); history(w, "n", "2026-01-01", "60x10"); history(w, "sit", "2026-01-01", "50x20");
+  eq([suggest(w, "h"), suggest(w, "n"), suggest(w, "sit")], ["50", "70", "60"]);
+  add("both", "Helped Hang", { assisted:1, timed:1 }); history(w, "both", "2026-01-01", "60x20");
+  eq(suggest(w, "both"), "50");
+});
+test("timed exercises say seconds", async () => {
+  const w = await open();
+  history(w, "plank", "2026-01-01", "x45"); history(w, "deadlift", "2026-01-01", "100x5");
+  freestyle(w, ["plank", "deadlift"]);
+  const t = text(w);
+  ok(t.includes("Seconds") && t.includes("45 s"), "heading and Last");
+  ok(t.includes("5") && !t.includes("\u00d7 5 s"), "others unchanged");
+  ok(q(w, "[aria-label='Seconds, set 1']") && q(w, "[aria-label='Reps, set 1']"));
+  w.go("history", { historyView:"lift" });
+  ok(text(w).includes("Best BW \u00d7 45 s"), "By Lift");
+  w.openLiftHistory("plank");
+  ok(text(w).includes("45 s"), "history");
+  ok(w.sessionText(state(w).sessions[0]).includes("x 45 s"), "shared");
+});
+test("By Lift shows the assisted best", async () => {
+  const w = await open();
+  w.liftById("pull-up").assisted = 1;   // the test list has no assisted exercise
+  history(w, "pull-up", "2026-01-01", "80x10"); history(w, "pull-up", "2026-01-02", "60x8");
+  w.go("history", { historyView:"lift" });
+  ok(text(w).includes("Best 60 \u00d7 8"), text(w).slice(0, 300));
+  w.openLiftHistory("pull-up");
+  ok(q(w, ".station-card").textContent.includes("60 \u00d7 8"));
+});
+test("the form ticks, saves and keeps the boxes", async () => {
+  const w = await open();
+  const box = f => q(w, "#f_" + f);
+  w.openLiftForm({ prefill:"Wall" });
+  eq([box("timed").checked, box("assisted").checked], [false, false]);
+  type(w, q(w, "#f_name"), "Wall Hold");
+  eq(box("timed").checked, true, "follows the name");
+  box("assisted").click(); type(w, q(w, "#f_name"), "Wall Holds");
+  eq(box("assisted").checked, true, "a touched box stays");
+  q(w, "#prim_quads").checked = true; w.saveLiftForm();
+  const own = () => state(w).lifts.find(l => l.name === "Wall Holds");
+  eq(flagsOf(own()), [1, 1]);
+  w.openLiftForm({ id:own().id });
+  type(w, q(w, "#f_name"), "Wall Sit");
+  eq(box("timed").checked, true, "renaming changes nothing");
+  w.saveLiftForm();
+  eq(flagsOf(state(w).lifts.find(l => l.name === "Wall Sit")), [1, 1]);
+});
+trainerTest("a phone from before the flags shows no conflict and no change", async () => {
+  // A stored list as the previous version left it: no flags, hashes by the old formula.
+  let w = await open();
+  const list = j(w, "state.lifts").map(l => { delete l.assisted; delete l.timed; return l; });
+  const hash = l => w.strHash(oldKey(w, l) + 1);
+  const base = {}; list.forEach(l => { base[l.id] = hash(l); });
+  const exported = Object.assign({}, base);
+  list.find(l => l.id === "plank").description = "my unsent cue";
+  const lib = Object.assign(j(w, "state.library"), { rev:2, base, exported, conflicts:[] });
+  w = await open(() => {
+    localStorage.setItem(P + "lifts", JSON.stringify(list));
+    localStorage.setItem(P + "library", JSON.stringify(lib));
+  });
+  eq(state(w).library.conflicts, []);
+  eq(flagsOf(w.liftById("plank")), [0, 1]);
+  const diff = w.publishDiff(w.publishList());
+  eq([diff.changed.map(l => l.id), diff.added.length, diff.retired.length], [["plank"], 0, 0]);
+});
+clientTest("ticking a box reaches clients and is shown to them", async () => {
+  let w = await open();
+  await publish(list => { list.rev = 3; lift(list, "deadlift").timed = 1; });
+  w = await reload();
+  eq(w.liftById("deadlift").timed, 1);
+  ok(text(w).includes("Changed:"), "they are told");
+  w.openLiftForm({ id:"deadlift" });
+  ok(text(w).includes("Timed: seconds, not reps") && !q(w, "#f_timed"), "read only");
 });

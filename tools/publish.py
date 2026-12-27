@@ -33,7 +33,7 @@ MUSCLES = ["chest", "back", "shoulders", "biceps", "triceps", "forearms", "abs",
 EQUIPMENT = ["barbell", "dumbbell", "bodyweight", "machine", "cable", "kettlebell", "band", "other"]
 # Same order and limits as PUBLISH_FIELDS and PUBLISH_LIMITS in the app.
 FIELDS = ["id", "name", "description", "tags", "movement_type", "single_side", "equipment",
-          *MUSCLES, "support"]
+          *MUSCLES, "support", "assisted", "timed"]
 TOP = ["app", "formatVersion", "baseRev", "exportedAt", "lifts"]
 LIMITS = {"name": 80, "description": 600, "tag": 30}
 SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,119}")
@@ -84,7 +84,10 @@ def read_file(path):
         raise Refused("That isn't a publish file (it can't be read as one).")
     if not isinstance(data, dict) or data.get("app") != "iron-log-publish":
         raise Refused("That isn't a publish file. In the trainer app use Publish to Clients, not Export Backup.")
-    if data.get("formatVersion") != 1 or sorted(data) != sorted(TOP):
+    if data.get("formatVersion") == 1:
+        raise Refused("This file is from an older version of the trainer app. Open the app with signal so it "
+                      "updates, then send the list again.")
+    if data.get("formatVersion") != 2 or sorted(data) != sorted(TOP):
         raise Refused("This publish file is from a different version of the app than this tool understands.")
     if not (type(data["baseRev"]) is int and isinstance(data["exportedAt"], str)
             and re.fullmatch(r"[0-9T:.Z+-]{10,40}", data["exportedAt"]) and isinstance(data["lifts"], list)):
@@ -132,7 +135,8 @@ def lift_problems(lifts, previous):
         if l["equipment"] not in EQUIPMENT:
             bad("unknown equipment")
         if not (whole(l["single_side"], (0, 1)) and whole(l["support"], (0, 1))
-                and all(whole(l[m], (0, 1, 2)) for m in MUSCLES)):
+                and all(whole(l[m], (0, 1, 2)) for m in MUSCLES)
+                and whole(l["assisted"], (0, 1)) and whole(l["timed"], (0, 1))):
             bad("a number is out of range")
         if "retired" in l:
             if not whole(l["retired"], (1,)):

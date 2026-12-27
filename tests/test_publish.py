@@ -48,7 +48,7 @@ class Publishing(unittest.TestCase):
 
     # ---- helpers ----
     def send(self, lifts=None, raw=None, **top):
-        data = {"app": "iron-log-publish", "formatVersion": 1, "baseRev": 1,
+        data = {"app": "iron-log-publish", "formatVersion": 2, "baseRev": 1,
                 "exportedAt": "2026-12-26T10:00:00.000Z", "lifts": self.lifts if lifts is None else lifts}
         data.update(top)
         self.file.write_text(json.dumps(data) if raw is None else raw, encoding="utf-8")
@@ -152,8 +152,24 @@ class Publishing(unittest.TestCase):
         self.refused("isn't a publish file")
         self.send(sessions=[])
         self.refused("different version")
-        self.send(formatVersion=2)
+        self.send(formatVersion=3)
         self.refused("different version")
+        self.send(formatVersion=1)
+        self.refused("older version of the trainer app")
+
+    def test_flags_are_published_and_checked(self):
+        lifts = [dict(l) for l in self.lifts]
+        lifts[0]["timed"] = 1
+        self.send(lifts=lifts)
+        self.assertEqual(self.run_it(check_only=True), 0)
+        self.assertIn("[timed]", self.out)
+        for bad in (2, True, None):
+            lifts[0]["timed"] = bad
+            self.send(lifts=lifts)
+            self.refused("out of range")
+        del lifts[0]["timed"]
+        self.send(lifts=lifts)
+        self.refused("wrong set of fields")
 
     def test_bad_lifts_are_refused(self):
         cases = [
@@ -261,6 +277,8 @@ class RealList(unittest.TestCase):
         lifts = publish.read_block((ROOT / "iron-log.html").read_bytes())[2]["lifts"]
         self.assertGreater(len(lifts), 100)
         self.assertEqual(publish.lift_problems(lifts, lifts), [])
+        # Older open copies must see a newer list, or they rewrite storage in turns.
+        self.assertGreaterEqual(publish.read_block((ROOT / "iron-log.html").read_bytes())[2]["rev"], 3)
 
 
 class NameMatching(unittest.TestCase):

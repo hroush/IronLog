@@ -481,6 +481,11 @@ test("an export imports back with no changes", async () => {
   const p = w.planImport(csv(w));
   eq([p.errors, p.added, p.changed, p.removed, p.excluded], [[], [], [], [], []]);
   eq(w.planImport("﻿" + csv(w)).changed, []);
+  const old = csv(w).split("\n").map(r => r.replace(/,assisted,timed,/, ",")).join("\n");
+  ok(!old.startsWith("id") || !old.split("\n")[0].includes("timed"));
+  const plank = () => w.planImport("id,name,assisted,timed\nplank,Plank,,0").lifts.find(l => l.id === "plank");
+  eq([plank().assisted, plank().timed], [0, 0], "blank keeps, 0 unticks");
+  ok(w.planImport("id,name,timed\nplank,Plank,yes").errors.length, "bad value");
 });
 test("semicolons, blank ids and missing columns", async () => {
   const w = await open();

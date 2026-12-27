@@ -10,7 +10,7 @@ async function publish(change){
 const lift = (list, id) => list.find(l => l.id === id);
 function newLift(id, name, more){
   const l = { id, name, description:"d", tags:["strength"], movement_type:"compound", single_side:0, equipment:"barbell",
-    chest:0, back:0, shoulders:0, biceps:0, triceps:0, forearms:0, abs:0, quads:1, hamstrings:0, glutes:0, calves:0, support:0 };
+    chest:0, back:0, shoulders:0, biceps:0, triceps:0, forearms:0, abs:0, quads:1, hamstrings:0, glutes:0, calves:0, support:0, assisted:0, timed:0 };
   return Object.assign(l, more);
 }
 // A client adds their own exercise through the form.
