@@ -581,6 +581,17 @@ function sameMap(v){
   }
   return out;
 }
+// A into B and later B into C means A goes to C.
+function flatSame(map){
+  const out = {};
+  Object.keys(map).forEach(from => {
+    const seen = new Set([from]);
+    let to = map[from];
+    while(Object.prototype.hasOwnProperty.call(map, to) && !seen.has(map[to])){ seen.add(to); to = map[to]; }
+    if(to !== from) out[from] = to;
+  });
+  return out;
+}
 function normalizeLibrary(v){
   const o = v && typeof v === "object" && !Array.isArray(v) ? v : {};
   const num = x => typeof x === "number" && x > 0 ? x : 0;
@@ -1562,7 +1573,7 @@ function planImport(text){
   }).filter(x => Object.values(x.obj).some(Boolean));
   if(!data.length) return { errors:["No rows found in the file."] };
 
-  const taken = new Set(current.keys());
+  const taken = new Set(Array.from(current.keys()).concat(Object.keys(state.library.same)));
   data.forEach(x => { if(x.obj.id) taken.add(cleanId(x.obj.id)); });
   const used = new Set(), lifts = [];
   data.forEach(({ obj, line }) => {
@@ -2103,7 +2114,7 @@ function saveLiftForm(){
   }
   const lift = {
     // A client's own lift gets an id no published lift can ever have.
-    id: state.editingId || (CLIENT_MODE ? uid() : trainerId(name, state.lifts.map(l=>l.id))),
+    id: state.editingId || (CLIENT_MODE ? uid() : trainerId(name, state.lifts.map(l=>l.id).concat(Object.keys(state.library.same)))),
     name,
     description: document.getElementById("f_desc").value.trim(),
     tags,
@@ -2319,7 +2330,11 @@ function laterPair(ownId){ state.laterPairs.push(ownId); nextPair(); }
 // Still to be answered on the Same Exercise screen.
 function openReview(){ return toReview().filter(id => !state.laterPairs.includes(id)); }
 // Once the last one is answered there is nothing left to do there.
-function nextPair(){ go(openReview().length ? "matches" : "home"); }
+function nextPair(){
+  if(!openReview().length) go("home");
+  else if(state.page === "matches") render();    // stays where they were reading
+  else go("matches");
+}
 // Moves your history onto another exercise and removes your copy. Returns true
 // when it was done.
 function sameExercise(ownId, theirId){
@@ -2335,7 +2350,11 @@ function sameExercise(ownId, theirId){
     moving + " workout" + (moving === 1 ? "" : "s") + " will move. This can't be undone.";
   if(keeps && cleanNotes(notes).length < notes.trim().length) ask += " Your notes would be too long, so the end will be cut off.";
   if(!keeps && add) ask += " Your description of it will be lost.";
-  if(!theirs.active) ask += " " + showName(theirs) + " is excluded, so workouts will leave it out.";
+  if(!theirs.active || (CLIENT_MODE && !own.active)){
+    ask += " " + showName(theirs) + (theirs.active ? " will be" : " is") + " excluded, so workouts will leave it out.";
+  }
+  if(own.timed !== theirs.timed) ask += " One counts seconds and the other reps, and your numbers move over unchanged.";
+  if(own.assisted !== theirs.assisted) ask += " Only one is assisted, so your best and suggested weight may read backwards.";
   if(!confirm(ask)) return false;
   const data = JSON.parse(JSON.stringify({ sessions:state.sessions, workouts:state.workouts, draft:state.draft, history:state.history,
     lifts:state.lifts, library:state.library }));
@@ -2391,7 +2410,7 @@ function renderMatches(){
           <label>Is it this?</label>
           <div style="font-weight:700;">${esc(showName(t))}</div>${t.nick ? `<div class="their-name">${esc(t.name)}</div>` : ""}
           <p class="small-note">${about(t)}${t.description ? "<br>" + esc(t.description) : ""}${
-            t.active && own.active ? "" : "<br>Excluded: workouts will leave it out."}</p>
+            t.active && (own.active || !CLIENT_MODE) ? "" : "<br>Excluded: workouts will leave it out."}</p>
           <button class="primary" onclick="combine('${own.id}','${t.id}')">Same exercise</button>`).join("")}
         <button class="secondary" style="margin-top:12px;" onclick="searchMatch('${own.id}','matches')">Search all exercises</button>
         <button class="secondary" onclick="keepOwn(['${own.id}'])">Keep as its own</button>
@@ -3355,7 +3374,7 @@ function renderHistory(){
     body = liftsWithHistory().map(m => {
       const b = bestSet(m.sets, isAssisted(m.liftId));
       return exRow(m.liftId, { fallback:m.name, rowTap:`openLiftHistory('${m.liftId}')`,
-        meta:`Last ${esc(fmtDate(m.last))}${b ? " &middot; Best " + esc(fmtSet(b, isTimed(m.liftId))) + " " + esc(b.unit) : ""}` });
+        meta:`Last ${esc(fmtDate(m.last))}${b ? " &middot; Best <span style=\"text-transform:none\">" + esc(fmtSet(b, isTimed(m.liftId))) + " " + esc(b.unit) + "</span>" : ""}` });
     }).join("");
   } else {
     body = sessionsSorted().map(s => {
@@ -3754,6 +3773,10 @@ function applyRestore(mode){
   const clientFile = !CLIENT_MODE && rp.build === "client";
   const notSame = d.library.notSame;
   let clashes = [];
+  // A file's matches don't count for an exercise the file itself still has.
+  const inFile = new Set(d.lifts.map(l => l.id));
+  const fileSame = {};
+  Object.keys(d.library.same).filter(id => !inFile.has(id)).forEach(id => { fileSame[id] = d.library.same[id]; });
   if(d.lifts.length){
     // Bring the file's lifts up to date the same way this phone's were.
     const incoming = JSON.parse(JSON.stringify({ lifts:d.lifts, sessions:d.sessions, workouts:d.workouts, draft:null, library:d.library }));
@@ -3768,7 +3791,7 @@ function applyRestore(mode){
     }
     // What was combined here before goes to the same place again.
     if(mode === "merge" || clientFile){
-      const same = Object.assign({}, incoming.library.same, state.library.same);
+      const same = flatSame(Object.assign({}, fileSame, state.library.same));
       const here = new Set(state.lifts.map(l => l.id));
       const there = new Set(incoming.lifts.map(l => l.id));
       Object.keys(same).forEach(from => {
@@ -3776,6 +3799,7 @@ function applyRestore(mode){
         if(here.has(from) || !(here.has(to) || there.has(to))) return;
         moveRefs(incoming, from, to);
         incoming.lifts = incoming.lifts.filter(l => l.id !== from);
+        there.delete(from);
       });
     }
     if(clientFile){
@@ -3847,8 +3871,10 @@ function applyRestore(mode){
       && (used.has(l.id) || d.library.review.includes(l.id))).map(l => l.id);
     next.library = Object.assign({}, next.library, {
       review: union(next.library.review, fresh),
-      same: Object.assign({}, d.library.same, lib.same)
+      same: flatSame(Object.assign({}, fileSame, lib.same))
     });
+    const now = new Set(next.lifts.map(l => l.id));
+    Object.keys(fileSame).forEach(id => { if(now.has(id) && !(id in lib.same)) delete next.library.same[id]; });
   }
   if(!commitAll(next)) return;
   syncLibrary();

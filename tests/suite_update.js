@@ -706,3 +706,45 @@ clientTest("combining an excluded exercise of your own excludes the target", asy
   w.sameExercise(own.id, "plank");
   eq(w.liftById("plank").active, 0);
 });
+test("remembered matches follow chains, and a lost target or a revived exercise is left alone", async () => {
+  const w = await open();
+  restore(w, sheetFile(["Aa Thing", "Bb Thing"]), "merge");
+  w.sameExercise("ximp-aa-thing", "ximp-bb-thing");
+  w.sameExercise("ximp-bb-thing", "plank");
+  eq(state(w).library.same, { "ximp-aa-thing":"plank", "ximp-bb-thing":"plank" });
+  eq(w.flatSame({ a:"b", b:"c", x:"y", y:"x" }), { a:"c", b:"c", x:"y", y:"x" });
+  eq(w.sameMap({ "a":"a", "b":5, "<i>":"plank", "c":"d" }), { c:"d" });
+  // The target is gone: ask again rather than point history at nothing.
+  const lib = state(w).library;
+  lib.same = { "ximp-cc-thing":"nowhere" }; w.saveLifts(state(w).lifts);
+  restore(w, sheetFile(["Cc Thing"], "2026-03-01"), "merge");
+  ok(w.liftById("ximp-cc-thing") && used(w)[0].includes("ximp-cc-thing"));
+  // The phone has that exercise again: its new data stays with it.
+  state(w).library.same = { "ximp-cc-thing":"plank" };
+  restore(w, sheetFile(["Cc Thing"], "2026-03-08"), "merge");
+  eq(state(w).sessions.find(s => s.date === "2026-03-08").entries[0].liftId, "ximp-cc-thing");
+});
+test("a file's match never removes an exercise the file still has", async () => {
+  const w = await open();
+  const file = sheetFile(["Aa Thing"]);
+  file.library.same = { "ximp-aa-thing":"plank" };
+  restore(w, file, "merge");
+  ok(w.liftById("ximp-aa-thing") && used(w)[0].includes("ximp-aa-thing"));
+  eq(state(w).library.same, {});
+});
+test("combining refuses what it must and warns about seconds, assisted and exclusion", async () => {
+  const w = await open();
+  const own = addOwn(w, "Zz Thing");
+  eq([w.sameExercise("plank", "deadlift"), w.sameExercise(own.id, own.id), w.sameExercise(own.id, "nope")], [false, false, false]);
+  w.liftById("deadlift").retired = 1;
+  eq(w.sameExercise(own.id, "deadlift"), false);
+  delete w.liftById("deadlift").retired;
+  w.confirmAnswer = false;
+  const asked = id => { w.sameExercise(own.id, id); return w.asked.at(-1); };
+  ok(asked("plank").includes("seconds") && !asked("plank").includes("assisted"));
+  w.liftById("pull-up").assisted = 1;
+  ok(asked("pull-up").includes("assisted"));
+  ok(!asked("back-squat").includes("excluded"));
+  w.liftById(own.id).active = 0;
+  eq(asked("back-squat").includes("will be excluded"), BUILD === "client");
+});

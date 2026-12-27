@@ -296,6 +296,7 @@ trainerTest("the publish file holds only offered or published lifts, nothing per
   w.openPublish(); await w.sendPublish();
   const file = JSON.parse(sent);
   eq(Object.keys(file).sort(), ["app","baseRev","exportedAt","formatVersion","lifts"]);
+  eq([file.formatVersion, file.lifts.every(l => (l.assisted === 0 || l.assisted === 1) && (l.timed === 0 || l.timed === 1))], [2, true]);
   ok(!/Private Thing|Secret Client|sessions|"active"|"offered"/.test(sent), "leak");
   ok(file.lifts.some(l => l.name === "For Everyone") && file.lifts.find(l => l.id === "push-up").retired === 1);
   eq(file.lifts.find(l => l.id === "cable-crossover").retired, undefined, "gym exclusions stay private");
