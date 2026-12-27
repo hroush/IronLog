@@ -256,7 +256,7 @@ const K_SCHEMA = KEY_PREFIX + "schema";
 const SCHEMA_VERSION = 2;
 const K_LIBRARY = KEY_PREFIX + "library";   // which built-in library fixes this device has had
 const SEED_REV = 1;
-const APP_VERSION = "2026-12-26.3";
+const APP_VERSION = "2026-12-26.4";
 const TRAINER_ONLY_PAGES = ["stations", "presets", "presetEdit", "data", "publish"];
 
 const MUSCLES = ["chest","back","shoulders","biceps","triceps","forearms","abs","quads","hamstrings","glutes","calves"];
@@ -2224,9 +2224,15 @@ function markDifferent(keys){
   return true;
 }
 function differentExercise(ownId, theirId){
-  if(markDifferent([ownId + "|" + theirId])) render();
+  if(markDifferent([ownId + "|" + theirId])) nextPair();
 }
-function laterPair(ownId, theirId){ state.laterPairs.push(ownId + "|" + theirId); render(); }
+function laterPair(ownId, theirId){ state.laterPairs.push(ownId + "|" + theirId); nextPair(); }
+// The pairs still to answer on the Same Exercise screen.
+function openPairs(){
+  return candidatePairs().filter(p => !state.laterPairs.includes(p.own.id + "|" + p.t.id));
+}
+// Once the last one is answered there is nothing left to do there.
+function nextPair(){ if(openPairs().length) render(); else go("home"); }
 // Moves the client's history onto the trainer's lift and removes their copy.
 function sameExercise(ownId, theirId){
   const own = liftById(ownId), theirs = liftById(theirId);
@@ -2252,10 +2258,10 @@ function sameExercise(ownId, theirId){
   Object.assign(state, data);
   state.workoutResult = []; state.stationResult = null; state.workoutDraft = null;
   showToast("Combined");
-  render();
+  nextPair();
 }
 function renderMatches(){
-  const pairs = candidatePairs().filter(p => !state.laterPairs.includes(p.own.id + "|" + p.t.id));
+  const pairs = openPairs();
   const side = (label, l) => `
     <label>${label}</label>
     <div style="font-weight:700;">${esc(showName(l))}</div>${l.nick ? `<div class="their-name">${esc(l.name)}</div>` : ""}

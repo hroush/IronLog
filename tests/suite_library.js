@@ -112,6 +112,7 @@ clientTest("identical names are asked about, never merged by themselves", async 
   const counts = () => j(w, "[state.sessions[0].entries.length, state.workouts[0].items.length, state.draft.entries.length]");
   const before = counts();
   tap(w, "Same exercise");
+  eq(state(w).page, "home", "the last answer goes home");
   ok(!w.liftById(own.id), "own copy gone");
   eq([sessionIds(w), counts(), w.liftById("sled-push").active], [["sled-push"], before, 0]);
   eq([j(w, "state.workouts[0].items.at(-1).liftId"), state(w).draft.entries[0].liftId, state(w).draft.entries[0].sets[0].weight], ["sled-push", "sled-push", "7"]);
@@ -125,15 +126,25 @@ clientTest("Different is remembered, also through backup and a new phone", async
   await publish(list => { list.push(newLift("sled-push", "Sled Push")); });
   w = await reload();
   w.openMatches(); tap(w, "Decide later");
-  eq(w.candidatePairs().length, 1);
+  eq([w.candidatePairs().length, state(w).page], [1, "home"]);
   w.openMatches(); tap(w, "Different");
-  eq(w.candidatePairs().length, 0);
+  eq([w.candidatePairs().length, state(w).page], [0, "home"]);
   const b = j(w, "buildBackup()");
   w = await reload(); eq(w.candidatePairs().length, 0);
   for(const mode of ["merge", "replace"]){
     w = await open(); w.handleBackupText(JSON.stringify(b)); w.applyRestore(mode);
     eq([!!w.liftById(own.id), w.candidatePairs().length], [true, 0], mode);
   }
+});
+clientTest("the screen stays until the last pair is answered", async () => {
+  let w = await open();
+  addOwn(w, "Sled Push"); addOwn(w, "Tyre Flip");
+  await publish(list => { list.push(newLift("sled-push", "Sled Push"), newLift("tyre-flip", "Tyre Flip")); });
+  w = await reload();
+  w.openMatches(); tap(w, "Different");
+  eq([state(w).page, w.candidatePairs().length], ["matches", 1]);
+  tap(w, "Different");
+  eq(state(w).page, "home");
 });
 clientTest("an old backup after combining asks again and keeps one copy of history", async () => {
   let w = await open();
