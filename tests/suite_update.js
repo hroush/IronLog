@@ -759,3 +759,37 @@ test("suggestions don't cross body parts, and the page says how many wait", asyn
   tap(w, "Decide later");
   ok(text(w).includes("Leg Curl") && !text(w).includes("left to answer"), "the next one moves up");
 });
+
+test("an upload asks about your own exercises already on the phone", async () => {
+  const w = await open();
+  const file = sheetFile(["Aa Thing", "Bb Thing"]); file.build = BUILD;
+  restore(w, file, "replace");
+  eq(w.toReview().length, 0, "replacing asks nothing");
+  restore(w, file, "merge");
+  eq([state(w).page, w.toReview().length], ["matches", 2]);
+  tap(w, "Keep as its own"); tap(w, "Keep as its own");
+  restore(w, sheetFile(["Aa Thing", "Bb Thing"]), "merge");
+  eq([state(w).page, w.toReview().length], ["home", 0], "kept ones are remembered");
+});
+test("the library can show only your own exercises", async () => {
+  const w = await open();
+  w.go("search");
+  ok(!text(w).includes("of your own"), "no button with none of your own");
+  addOwn(w, "Zz Thing");
+  w.go("search");
+  const shown = () => w.document.getElementById("search-results").textContent;
+  ok(shown().includes("Plank"));
+  tap(w, "1 of your own \u2014 show them");
+  ok(shown().includes("Zz Thing") && !shown().includes("Plank"));
+  tap(w, "Show all, not just my own");
+  ok(shown().includes("Plank"));
+});
+test("a client's file does not ask about exercises it doesn't have", async () => {
+  if(BUILD === "client") return;
+  const w = await open();
+  const own = addOwn(w, "Zz Private Thing"); logOne(w, own.id);
+  w.eval("liftById('" + own.id + "').offered = 0");
+  const file = sheetFile(["Aa Client Thing"]); file.build = "client";
+  restore(w, file, "merge");
+  eq(j(w, "toReview()"), ["ximp-aa-client-thing"]);
+});

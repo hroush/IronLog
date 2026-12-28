@@ -256,7 +256,7 @@ const K_SCHEMA = KEY_PREFIX + "schema";
 const SCHEMA_VERSION = 2;
 const K_LIBRARY = KEY_PREFIX + "library";   // which built-in library fixes this device has had
 const SEED_REV = 1;
-const APP_VERSION = "2026-12-26.7";
+const APP_VERSION = "2026-12-27.1";
 const TRAINER_ONLY_PAGES = ["stations", "presets", "presetEdit", "data", "publish"];
 
 const MUSCLES = ["chest","back","shoulders","biceps","triceps","forearms","abs","quads","hamstrings","glutes","calves"];
@@ -1075,7 +1075,7 @@ let state = {
   workoutCount: 5,
   workoutResult: [],
   searchQuery: "",
-  searchFilters: { tag:"", equipment:"", muscle:"", excluded:false },
+  searchFilters: { tag:"", equipment:"", muscle:"", excluded:false, mine:false },
   editingId: null,
   presetEditId: null,
   modalLift: null,
@@ -1779,11 +1779,15 @@ function searchResultsHTML(){
     if(f.equipment && l.equipment !== f.equipment) return false;
     if(f.muscle && !(l[f.muscle]===1 || l[f.muscle]===2)) return false;
     if(f.excluded && l.active) return false;
+    if(f.mine && isBuiltIn(l.id)) return false;
     return true;
   }).sort((a,b)=>showName(a).localeCompare(showName(b)));
   const nOff = state.lifts.filter(l => !l.retired && !l.active).length;
-  const offRow = (nOff || f.excluded)
-    ? `<button class="secondary" style="margin:0 0 10px;" onclick="toggleExcludedOnly()">${f.excluded ? "Show all lifts" : nOff + " excluded &mdash; show them"}</button>` : "";
+  const nMine = state.lifts.filter(l => !l.retired && !isBuiltIn(l.id)).length;
+  const mineRow = (nMine || f.mine)
+    ? `<button class="secondary" style="margin:0 0 10px;" onclick="toggleMineOnly()">${f.mine ? "Show all, not just my own" : nMine + " of your own &mdash; show them"}</button>` : "";
+  const offRow = mineRow + ((nOff || f.excluded)
+    ? `<button class="secondary" style="margin:0 0 10px;" onclick="toggleExcludedOnly()">${f.excluded ? "Show all lifts" : nOff + " excluded &mdash; show them"}</button>` : "");
   if(matches.length){
     return offRow + matches.map(l => exRow(l.id, {
       rowTap:`openLiftForm({id:'${l.id}'})`, noState:true,
@@ -1791,7 +1795,7 @@ function searchResultsHTML(){
       actions:`<button class="inc-btn${l.active ? "" : " off"}" aria-pressed="${l.active ? "true" : "false"}"
         onclick="event.stopPropagation(); toggleLift('${l.id}')">${l.active ? "Included" : "Excluded"}</button>` })).join("");
   }
-  if(q && !f.tag && !f.equipment && !f.muscle && !f.excluded){
+  if(q && !f.tag && !f.equipment && !f.muscle && !f.excluded && !f.mine){
     return offRow + `<p class="empty-note">No lift found matching "${esc(state.searchQuery)}".</p>
       <button class="primary" onclick="openLiftForm({prefill:state.searchQuery.trim()})">Add "${esc(state.searchQuery)}" as new lift</button>`;
   }
@@ -1802,6 +1806,7 @@ function refreshSearch(){
   if(el) el.innerHTML = searchResultsHTML();
 }
 function toggleExcludedOnly(){ state.searchFilters.excluded = !state.searchFilters.excluded; refreshSearch(); }
+function toggleMineOnly(){ state.searchFilters.mine = !state.searchFilters.mine; refreshSearch(); }
 function renderSearch(){
   const f = state.searchFilters;
   const hasFilters = f.tag || f.equipment || f.muscle;
@@ -1820,7 +1825,7 @@ function renderSearch(){
       <select onchange="state.searchFilters.equipment=this.value; render();">${eqOpts}</select>
       <select onchange="state.searchFilters.muscle=this.value; render();">${muscleOpts}</select>
     </div>
-    ${hasFilters ? `<button class="secondary" style="margin-top:8px;" onclick="state.searchFilters={tag:'',equipment:'',muscle:'',excluded:false}; render();">Clear Filters</button>` : ""}
+    ${hasFilters ? `<button class="secondary" style="margin-top:8px;" onclick="state.searchFilters={tag:'',equipment:'',muscle:'',excluded:false,mine:false}; render();">Clear Filters</button>` : ""}
 
     <div id="search-results" style="margin-top:16px;">${searchResultsHTML()}</div>
   </main>`;
@@ -2320,6 +2325,7 @@ function keepOwn(ids){
   ids.forEach(id => {
     const own = liftById(id);
     if(!own) return;
+    keys.push(id + "|*");
     state.lifts.forEach(l => {
       if(l.id !== id && anyName(l, n => similarName(own.name, n))) keys.push(id + "|" + l.id);
     });
@@ -3861,7 +3867,8 @@ function applyRestore(mode){
     ? Object.assign({}, d.library, { seedRev: SEED_REV, rev: PUBLISHED.rev, notice:null, notSame })
     : Object.assign({}, lib, { notSame: union(lib.notSame, notSame),
         conflicts: union(lib.conflicts, unsettled), exported: Object.assign({}, d.library.exported, lib.exported) });
-  // Exercises an upload brought in that match nothing are asked about. Replacing
+  // Your own exercises in an upload are asked about, new to this phone or not,
+  // unless you already chose to keep them. Replacing
   // with your own backup brings nothing new to decide.
   const asking = mode === "merge" || clientFile;
   if(asking){
@@ -3870,7 +3877,9 @@ function applyRestore(mode){
     next.sessions.forEach(s => s.entries.forEach(e => used.add(e.liftId)));
     next.workouts.forEach(w => w.items.forEach(i => used.add(i.liftId)));
     const known = publishedIds();
-    const fresh = next.lifts.filter(l => !had.has(l.id) && !l.t && !known.has(l.id) && (CLIENT_MODE || l.offered !== 1)
+    const answered = new Set(next.library.notSame);
+    const fresh = next.lifts.filter(l => (!had.has(l.id) || inFile.has(l.id)) && !answered.has(l.id + "|*")
+      && !l.t && !known.has(l.id) && (CLIENT_MODE || l.offered !== 1)
       && (used.has(l.id) || d.library.review.includes(l.id))).map(l => l.id);
     next.library = Object.assign({}, next.library, {
       review: union(next.library.review, fresh),
